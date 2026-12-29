@@ -1,0 +1,16 @@
+import {pointerFilter} from './look.mjs'
+import assert from 'node:assert/strict'
+const f=pointerFilter()
+f.reset()
+f.add(50,50,3)
+assert.deepEqual(f.take(.016),[0,0])
+await new Promise(resolve=>setTimeout(resolve,150))
+for(let d of [Infinity,-Infinity,NaN,2000,-195,700]) f.add(0,d,3)
+assert.deepEqual(f.take(.016),[0,0])
+for(let j=0;j<100;j++) f.add(280,-100,3)
+let [x,y]=f.take(.016)
+assert.ok(x>0&&x<.11&&y<0&&y>=-.056)
+assert.deepEqual(f.take(.016),[0,0])
+f.add(3,5,1)
+assert.deepEqual(f.take(.016),[.009000000000000001,.0125])
+console.log('Camera delta checks passed')
