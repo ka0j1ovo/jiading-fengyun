@@ -19,7 +19,7 @@ window.checkGame=async()=>{
   keys={KeyW:true};control(.03);keys={};v.speed=0;enter();check(!riding,'exit '+i)
   frames.push(v.name)
  }
- reset();let original=cash;life.bag=['旧瓶'];player.copy(depot);interact();check(cash>original,'recycle')
+ reset();let original=cash;life.bag=['旧瓶'];player.copy(depot);interact(null,'sell');check(cash>original,'recycle')
  reset();enter();check(riding===own,'own');riding.speed=17;enter();check(!riding&&life.hp<100&&!heat,'jump out');frames.push('jump '+life.hp)
  life.bag=['饭团'];useItem(true);check(life.hp===100,'food')
  reset();enter();resident.p.root.position.copy(own.root.position);own.speed=9;seenHit=-100;time=0;npcStep(resident,.01);check(heat===0&&resident.down,'first hit')
@@ -83,7 +83,7 @@ window.checkGame=async()=>{
  frames.push('section collapse, rig, recovery, memory, dent OK')
  reset();active=begun=true
  const key=(code,shiftKey=false)=>onkeydown({code,shiftKey,preventDefault(){}})
- key('KeyL',true);check(outing.label().includes('手电'),'light')
+ key('KeyF');check(outing.label().includes('手电'),'light')
  key('Backquote');check(outing.input(null,0,0,0)===1,'auto')
  key('KeyS');check(!outing.input(null,0,0,0),'auto cancel');keys={}
  enter(own);own.speed=9;key('KeyO');key('Slash')
@@ -95,11 +95,8 @@ window.checkGame=async()=>{
  check(outing.action('parked',player).distanceTo(player)<.01,'parked')
  outing.action('pin',player);check(outing.action('spot0',player).distanceTo(player)<.01,'pin')
  check(lockers.length>0,'lockers')
- const len=life.bag.length;player.copy(lockers[0]);interact();interact();check(life.bag.length===len+1,'parcel')
- let award=0
- for(let i=0;i<3;i++){const p=outing.action('tour',player);award+=outing.advance(p,null,3)}
- check(award===95&&outing.stats().foot>=9&&outing.stats().wheel>=0,'tour')
- showPhone();check($('phone').querySelector('[data-do=parcel]'),'phone controls')
+ const len=life.bag.length;player.copy(lockers[0]);outing.pickup(player,time,take);outing.pickup(player,time,take);check(life.bag.length===len+1,'parcel')
+ outing.advance(player,null,9);check(outing.stats().foot>=9,'foot travel');showPhone();check(!$('phone').querySelector('[data-do=tour]')&&$('phone').querySelector('[data-do=parcel]'),'phone controls')
  frames.push('10 roam features OK, lockers '+lockers.length)
  reset();active=begun=true
  for(let o of folks)o.p.root.visible=false

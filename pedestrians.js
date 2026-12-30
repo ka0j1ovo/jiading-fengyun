@@ -51,34 +51,3 @@ export function pets(cats,blocked){
   }
  }
 }
-export function encounter(folks,dist,player,life){
- let pair=null,expiry=0,next=9
- return {
-  get current(){return pair?.[0]?.p.root.position},
-  update(t,heat,racing){
-   if(pair&&(heat||t>expiry||pair.some(o=>o.down||o.angry>0))){this.clear();next=t+34}
-   if(pair||heat||racing||t<next)return
-   next=t+6
-   const near=folks.filter(o=>!o.offDuty&&!o.down&&!(o.angry>0)&&o.id!==life.date&&o.emotion!=='害怕'&&dist(o.p.root.position,player)<42)
-   for(let a of near){
-    const b=near.find(o=>o!==a&&dist(o.p.root.position,a.p.root.position)<5.5)
-    if(!b)continue
-    pair=[a,b];expiry=t+42
-    for(let o of pair){o.dispute=true;o.emotion='争执';o.until=expiry;o.watch=o===a?b:a;o.pause=42}
-    return a.name+' 和 '+b.name+' 在争论谁弄丢了钥匙 · 靠近按 I 劝解'
-   }
-  },
-  clear(){
-   for(let o of pair||[]){o.dispute=false;o.watch=null;o.pause=0;if(o.emotion==='争执')o.emotion='平静'}
-   pair=null
-  },
-  near(){return pair?.some(o=>dist(player,o.p.root.position)<4.8)},
-  settle(t,remember){
-   if(!this.near()||pair.some(o=>o.down))return false
-   for(let o of pair){life.friends[o.id]=(life.friends[o.id]||0)+2;remember?.(o,'help')}
-   life.mediations=(life.mediations||0)+1
-   this.clear();next=t+85;return true
-  }
- }
-}
-

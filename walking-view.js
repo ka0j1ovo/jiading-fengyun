@@ -33,21 +33,21 @@ export function sitPose(seat,hero,dt,time){
  return v===0&&seat.leaving
 }
 export function walkingView(){
- let focus=0,side=1,shoulder=0,distance=4.6,desired=4.6,held=false
+ let focus=0,side=1,shoulder=1,distance=4.6,desired=4.6,held=false
  return {
   get focus(){return focus},get held(){return held},get side(){return side},
   press(){held=true},release(){held=false},swap(){side=-side},
   scroll(delta){desired=clamp(desired+Math.sign(delta)*.46,2.15,6.15)},
-  reset(){focus=shoulder=0;held=false;distance=desired=4.6;side=1},
+  reset(){focus=0;shoulder=1;held=false;distance=desired=4.6;side=1},
   advance(dt,walking){
    if(!walking)held=false
    focus=damp(focus,held?1:0,15,dt)
-   shoulder=damp(shoulder,side*focus,13,dt)
+   shoulder=side
    distance=damp(distance,desired,11,dt)
   },
   place(aim,yaw,cast,probe,armed=false){
-   const direction=new Vector3(Math.cos(yaw)*(armed?side:Math.sign(shoulder)),0,Math.sin(yaw)*(armed?side:Math.sign(shoulder)))
-   const amount=armed?.76+.13*focus:.59*Math.abs(shoulder)
+   const direction=new Vector3(Math.cos(yaw)*Math.sign(shoulder),0,Math.sin(yaw)*Math.sign(shoulder))
+   const amount=lerp(clamp(distance*.24,.72,1.38),.87,focus)*Math.abs(shoulder)
    if(amount>.002){
     cast.set(aim,direction)
     aim.addScaledVector(direction,Math.max(0,probe(cast.ray,amount+.2)-.2))

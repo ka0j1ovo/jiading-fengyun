@@ -3,7 +3,7 @@ export function screenMode(toggle,notify){
  let epoch=0,locked=false
  try{toggle.checked=localStorage.getItem('jiading.screen')!=='window'}catch{}
  function hint(){
-  document.getElementById('quick').textContent='M 地图　P 手机　'+(document.fullscreenElement&&!locked?'Tab 返回':'Esc 返回')+'　V 声音　H 界面'
+  document.getElementById('quick').textContent='M 地图　P 手机　'+(document.fullscreenElement&&!locked?'Tab 背包':'Esc 返回')+'　V 声音　H 界面'
  }
  async function changed(){
   const id=++epoch
@@ -14,7 +14,7 @@ export function screenMode(toggle,notify){
   }catch{}
   if(id!==epoch)return
   hint()
-  if(!locked)notify('浏览器保留 Esc · 按 Tab 返回或暂停')
+  if(!locked)notify('浏览器保留 Esc · Tab 打开背包')
  }
  document.addEventListener('fullscreenchange',changed)
  toggle.onchange=()=>{

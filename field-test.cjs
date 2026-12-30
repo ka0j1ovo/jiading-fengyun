@@ -4,8 +4,6 @@ const extra=`
 window.probe=()=>{
 const check=(v,n)=>{if(!v)throw Error(n)}
  reset();begun=active=true
- for(const m of markers){player.copy(m.p);action();check(life.story?.id===m.id||life.job?.id===m.id-15,'trigger '+m.id);cleanScene();life.story=life.job=null}
- life.encounterIn=0;around(.03,[]);check(!!surprise,'secret');player.copy(surprise.p);action();check(hiddenStories.includes(life.story.id),'random')
  reset();crime(3);wanted(.02)
  const u=cops[0];u.out=true;u.p.root.visible=true;u.p.root.position.copy(player);const body=u.p.root
  casualty(u);check(u.p.root!==body&&body.visible&&!u.p.root.visible,'replacement')
@@ -18,8 +16,8 @@ const check=(v,n)=>{if(!v)throw Error(n)}
  check(folks[0].dead&&catList[0].dead&&roadsideFX.save().length,'restore')
  cut('已被逮捕');tickFilm(4);check(!folks[0].dead&&!catList[0].dead,'revive')
  bagOpen=true;bagUI();check(!$('pack').hidden,'bag');packKey('Escape')
- reset();player.copy(boardSite);frame(performance.now());hud()
- return 'markers, encounter, replacement, persistence, tree, respawn and bag OK'
+ reset();frame(performance.now());hud()
+ return 'replacement, persistence, tree, respawn and bag OK'
 }
 `
 ;(async()=>{
@@ -38,7 +36,7 @@ const check=(v,n)=>{if(!v)throw Error(n)}
 
  p.on('console',m=>console.log(m.text()))
  console.log(await p.evaluate(()=>probe()))
- await p.screenshot({path:'预览/校园支线.jpg'})
+ await p.screenshot({path:'预览/校园漫游.jpg'})
 
 
  assert.equal(errors.length,0)

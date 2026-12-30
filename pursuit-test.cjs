@@ -15,7 +15,7 @@ window.checkGear=async()=>{
  wanted(.1);check(!u.v.root.visible,'reinforcement delay')
  reset();crime(5);wanted(.01);check(heli.root.visible,'heli spawn')
  heat=4;wanted(.01);check(!heli.root.visible,'heli leaves')
- reset();life.visited=[0,1,2,3,4];life.evil=12;life.escapes=1;life.drift=210
+ reset();life.visited=[0,1,2,3,4];life.evil=12;life.escapes=1;life.drift=210;life.bindings=[1,2,3,4,0]
  for(let i=1;i<=4;i++){
   onkeydown({code:'Digit'+i})
   check(weapon===i,'select '+i)
@@ -82,6 +82,9 @@ window.testSearch=()=>{
   assert.deepEqual(await p.evaluate(()=>sceneTest('clear')),[true,false,false])
  }
  await p.keyboard.press('Tab')
+ assert(await p.isVisible('#pack.opened'))
+ await p.keyboard.press('Tab')
+ await p.keyboard.press('Escape')
  assert(await p.isVisible('#home'))
  assert.equal(errors.length,0)
  console.log('pursuit and back controls OK')

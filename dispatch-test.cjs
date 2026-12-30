@@ -4,14 +4,8 @@ const extra=`
 window.checkDispatch=()=>{
  const ok=(v,n)=>{if(!v)throw Error(n)}
  reset();active=begun=true
- action();ok(life.job,'job')
- for(let k=0;k<3;k++){player.copy(doors[life.job.route[k]].p);action()}
- ok(life.jobsDone===1,'job finish')
  player.copy(shore);ok(!blocked(player.x,player.z,.2),'shore access');action();fishing.t=-.3;action();ok(life.collection.length,'catch')
  room=0;choice=3;life.bag.push('旧瓶');action();ok(life.locker.length,'locker');choice=4;action();ok(!life.locker.length,'retrieve');room=-1
- player.copy(vaultSite);action();ok(raid,'raid')
- for(let j=0;j<3;j++){raid.t=0;action()}
- ok(raid.escape&&heat,'escape');alarm=null;heat=0;player.copy(boardSite);extras(.03);ok(!raid&&life.cooldown,'reward')
  reset();crime(4);wanted(.05);ok(!live.watching,'no report under five')
  reset();active=begun=true
 
@@ -74,4 +68,3 @@ window.blastScene=()=>{
  assert.equal(errors.length,0)
  }finally{await b.close()}
 })()
-

@@ -1,37 +1,19 @@
-export const stories=[
- ['凌晨两点的图书馆','到图书馆门口等到 02:00，入内寻找蓝光'],
- ['操场上的第七个人','到田径场夜拍异常人影'],
- ['不存在的第六栋楼','调查三道错位的门，寻找幻影楼'],
- ['消失的跑车','找到紫电，完好地开回田径场'],
- ['最后一票','完成超市外金库挑战，逃脱五星追捕'],
- ['全校通缉','保持五星 180 秒，然后脱离追捕'],
- ['悬赏目标','找到指定人物并拍照确认'],
- ['神秘的跟踪者','引出跟踪者，回身拍到对方，再甩掉他'],
- ['校园记者','拍下巡逻车、校园猫和巴士'],
- ['河中巨物','在滨河钓点连续收线三次'],
- ['猫的报恩','喂橘猫，跟它寻找礼物'],
- ['嘉定外星人事件','夜访操场，拍下飞碟并回收样本'],
- ['全校变成了猫','触碰三个信标，解除全校变猫异常'],
- ['另一个我','记录自己的脚步，追上延迟回放的分身'],
- ['拆迁许可证','在独立模拟场拆除三座模型楼']
-]
-export const old=['遗失的相机','古籍碎页','走失的猫','金库挑战','地标集章','找回钥匙','环场计时','校园摄影','鸟类摄影','鱼类图鉴','喂养校园猫','废品回收','旧书交易','漂移奖金','摄影投稿','飞跃跳台','翘头特技','约会','五星脱逃']
+export const old=['环场计时','校园摄影','鸟类摄影','鱼类图鉴','喂养校园猫','废品回收','旧书交易','漂移奖金','摄影投稿','飞跃跳台','翘头特技','约会','五星脱逃']
 export function catalog(l,main){
  const a=[],add=(name,hint,value=0,max=1,group='探索')=>a.push({name,hint,value:Math.min(max,Math.floor(value||0)),max,group})
  main.forEach(t=>add(t.name,t.hint,t.value,t.max,'主线'))
- stories.forEach(([n,h],i)=>add(n,h,l.done?.[i],1,'故事'))
- const values=[0,0,0,0,l.travel?.stamps,l.mediations,0,l.photos?.length,l.birdPhotos?.length,l.collection?.length,l.fed,l.recycle,l.books,l.cashedDrift,l.submitted,l.jumps,l.wheelie,l.date>=0,l.lastChase?.peak===5&&l.lastChase?.outcome==='成功脱离']
- const hints=['找回相机','收集碎页','送猫回家','携筹码脱离警戒区','徒步集齐三枚章','调解争执','跑完一圈','拍齐五处地标','拍摄鸟群','收集四种鱼','喂猫一次','卖出废品','向书商出售旧书','兑换漂移分','提交摄影作品','从跳台腾空','骑车翘头','成功约会','从五星脱身']
- old.forEach((n,i)=>add(n,hints[i],l.done?.[15+i]?100:values[i],({4:3,7:5,9:4})[i]||1,'支线'))
+ const values=[0,l.photos?.length,l.birdPhotos?.length,l.collection?.length,l.fed,l.recycle,l.books,l.cashedDrift,l.submitted,l.jumps,l.wheelie,l.date>=0,l.lastChase?.peak===5&&l.lastChase?.outcome==='成功脱离']
+ const hints=['跑完一圈','拍齐五处地标','拍摄鸟群','收集四种鱼','喂猫一次','卖出废品','向书商出售旧书','兑换漂移分','提交摄影作品','从跳台腾空','骑车翘头','成功约会','从五星脱身']
+ old.forEach((n,i)=>add(n,hints[i],l.done?.[21+i]?100:values[i],({1:5,3:4})[i]||1,'自由活动'))
  for(const [n,k,m,h] of [
  ['初来乍到','seconds',1,'开始漫游'],['流连忘返','seconds',1800,'游玩秒数'],['迷上嘉定','seconds',7200,'游玩秒数'],
- ['故事开篇','jobsDone',1,'完成委托'],['委托专家','jobsDone',10,'完成委托'],['猫咪朋友','fed',5,'喂猫'],['铲屎官','fed',10,'喂猫'],
- ['熟能生巧','completed',3,'完成故事或委托'],['身经百战','completed',8,'完成故事或委托'],['无人能挡','completed',15,'完成故事或委托'],
+ ['猫咪朋友','fed',5,'喂猫'],['铲屎官','fed',10,'喂猫'],
  ['初试漂移','drift',50,'漂移分'],['弯道传奇','drift',1000,'漂移分'],['悬空时刻','jumps',5,'跳台飞跃'],
  ['脱身高手','escapes',5,'逃脱次数'],['无影无踪','escapes',15,'逃脱次数'],['新闻人物','peak',5,'达到五星'],
  ['再来一次','deaths',1,'倒下次数'],['九条命','deaths',9,'倒下次数'],['拘留记录','arrests',1,'被捕次数'],
  ['收藏家','stored',1,'存入住所'],['拾荒大亨','recycle',500,'回收收入'],['调校师','tune',1,'升级爱车'],['一骑绝尘','top',100,'极速 km/h'],
  ['纸上世界','books',5,'售出旧书'],['冲出重围','broken',1,'冲破路障'],['夜间垂钓','nightFish',1,'夜间钓到鱼']
  ])add(n,h+' · '+m,l[k],m)
- return a
+ // Keep legacy achievement IDs after retiring the side quests.
+ return a.map((v,i)=>({...v,id:i<5?i:i<21?i+21:i<23?i+23:i+26}))
 }

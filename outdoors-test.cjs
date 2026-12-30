@@ -33,7 +33,7 @@ window.outdoors=()=>{
  check(energy===78&&player.x>start.x+1.3,'dodge')
  reset();keys={};weather=1;simulation(.016);check(resident.umbrella?.visible,'umbrella')
  weather=0;simulation(.016);check(!resident.umbrella.visible,'clear')
- const cat=catList[0];cat.follow=0;player.copy(cat.root.position);life.bag=['猫粮'];interact();check(cat.follow>0,'feed')
+ const cat=catList[0];cat.follow=0;player.copy(cat.root.position);life.bag=['猫粮'];interact(cat,'cat');check(cat.follow>0,'feed')
  catStep(.02,time,player,false,false,0,true);check(cat.scared>0,'flight')
  reset();const a=staff[1],b=staff[2];a.p.root.position.set(129,0,34);b.p.root.position.set(129,0,35)
  const e=encounter([a,b],dist,player,life)

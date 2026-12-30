@@ -5,13 +5,11 @@ window.probe=()=>{
  const check=(v,m)=>{if(!v)throw Error(m)}
  console.log('badges',medals().length)
  life.seconds=35
- for(let i=0;i<15;i++){cleanScene();life.story={id:i,step:0,age:0,hold:0,trail:[],shots:[],actor:0};sceneStep(.03);sceneStep(.03,'photo')}
- life.story=null;cleanScene();selectQuest(2)
- for(const i of [2,3,0]){player.copy(doors[i].p);action()}
- check(life.done[2],'story')
  writeSave(1)
  const a=JSON.parse(localStorage['jiading.slot1'])
- validate(a);check(a.life.medals[7],'badge')
+ a.life.story={id:5};a.life.job={id:2};a.raid={};a.life.medals[7]=123;a.life.medals[26]=456;a.life.visited=[0,1,2]
+ validate(a);check(!a.life.story&&!a.life.job&&!a.raid&&!a.life.medals[7]&&a.life.medals[26]===456&&progressOf(a.life).level===1,'legacy migration')
+ check(medals().length===39&&!document.getElementById('quests'),'free roam')
  const prev=cash;cash=4;loadSave(a);check(cash===prev,'slot restored')
  own.root.position.set(129,0,80);heat=2;unstuck(own);check(heat===2&&dist(own.root.position,pt(129,80))>0&&dist(own.root.position,pt(129,80))<=8.1,'wanted local recovery')
  heat=0;unstuck(own);check(own.root.position.distanceTo(pt(129,80))<=8.1,'short')

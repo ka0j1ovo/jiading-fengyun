@@ -26,6 +26,17 @@ window.regress=()=>{
   if(o.role===1){own.damage=40;cash=18;$('deal').click();check(own.damage===5&&cash===13,'repair')}
   closeTalk()
  }
+ reset();camera(.1);c.updateMatrixWorld()
+ const body=player.clone().add(new V(0,1,0)).project(c)
+ check(body.x<-.08&&body.y<-.05,'hero framing '+body.toArray())
+ const [left,right]=staff
+ left.p.root.position.copy(player).add(new V(-1,0,-1))
+ right.p.root.position.copy(player).add(new V(1,0,-2.8))
+ for(const o of [right,left]){
+  c.lookAt(o.p.root.position.clone().add(new V(0,1,0)))
+  check(focusTarget()?.label.includes(o.name),'focus '+o.name+' got '+focusTarget()?.label+' camera '+c.position.toArray()+' pos '+o.p.root.position.toArray())
+  onkeydown({code:'KeyE'});check(conversation===o,'wrong speaker');closeTalk()
+ }
  return staff.map(o=>o.name)
 }`
 ;(async()=>{
@@ -40,8 +51,8 @@ window.regress=()=>{
  await p.click('#start');await p.keyboard.press('p');await p.locator('[data-do=visit]').waitFor()
  await p.screenshot({path:'预览/公开挑战.jpg'})
  await p.click('[data-do=visit]');await p.keyboard.press('p');await p.click('[data-do=save]')
- await p.reload();await p.evaluate(()=>{let a=JSON.parse(localStorage['jiading.slot']);a.player=[127,0,30];a.life.visited=[0,1,2];a.life.escapes=1;delete a.life.rumor;localStorage['jiading.slot']=JSON.stringify(a)})
- await p.click('#load');await p.waitForSelector('#hud');await p.keyboard.press('t');assert.equal(await p.inputValue('#say'),'');await p.click('#topic');assert.match(await p.innerText('#said'),/阶段 3\/5/)
+ await p.reload();await p.evaluate(()=>{let a=JSON.parse(localStorage['jiading.slot']);a.player=[125.9,0,32.7];a.camYaw=0;a.pitch=.27;a.life.visited=[0,1,2];a.life.escapes=1;delete a.life.rumor;localStorage['jiading.slot']=JSON.stringify(a)})
+ await p.click('#load');await p.waitForSelector('#hud');await p.keyboard.press('e');assert.equal(await p.inputValue('#say'),'');await p.click('#topic');assert.match(await p.innerText('#said'),/阶段 3\/5/)
  await p.screenshot({path:'预览/人物服务.jpg'})
  await p.click('#bye');assert.deepEqual(errors,[]);console.log('warp, NPCs, challenges, old save OK')
  }finally{await b.close()}

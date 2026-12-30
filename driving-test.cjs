@@ -38,7 +38,7 @@ try{
  await p.setContent(fs.readFileSync('shell.html','utf8').replace('/*bundle*/',()=>js.replace(/<\/script/ig,'<\\/script')))
  assert(await p.evaluate(()=>window.checkCar()))
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
- await p.click('#start');await p.keyboard.press('f');await p.waitForSelector('#speed strong')
+ await p.click('#start');await p.keyboard.press('e');await p.waitForSelector('#speed strong')
  await p.waitForTimeout(900);await p.keyboard.press('c');await p.waitForSelector('body.cockpit')
  await p.keyboard.press('p');await p.click('[data-do=weather]');await p.keyboard.press('p')
  await p.waitForTimeout(1200);await p.screenshot({path:'预览/雨天驾驶.jpg'})

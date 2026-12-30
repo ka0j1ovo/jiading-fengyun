@@ -9,15 +9,15 @@ export function roam(life,doors,lockers,blocked,notify){
  }
  signals.visible=false
  let blink=0,turned=false,flash=false,auto=false,cruise=0,gap=0,probe=0,ping=0
- const trail=[2,3,1],here=p=>lockers.findIndex(q=>p.distanceToSquared(q)<6.25)
- function stats(){return life.travel??={foot:0,wheel:0,stamps:0,spots:[],parcel:-1}}
+ const here=p=>lockers.findIndex(q=>p.distanceToSquared(q)<6.25)
+ function stats(){return life.travel??={foot:0,wheel:0,spots:[],parcel:-1}}
  function stop(){
   blink=cruise=gap=probe=ping=0;auto=turned=flash=false;signals.visible=false;lamp.intensity=0
  }
- function keys(k,car,shift){
+ function keys(k,car){
   if(!car){
    if(k==='Backquote'){auto=!auto;notify(auto?'自动步行 · WASD 停止':'已停止自动步行');return true}
-   if(k==='KeyL'&&shift){flash=!flash;notify(flash?'手电筒开启':'手电筒关闭');return true}
+   if(k==='KeyF'){flash=!flash;notify(flash?'手电筒开启':'手电筒关闭');return true}
    if(['KeyW','KeyS','KeyD','KeyA','KeyN','KeyU','KeyF','KeyE'].includes(k))auto=false
    return false
   }
@@ -63,11 +63,6 @@ export function roam(life,doors,lockers,blocked,notify){
   const t=stats()
   if(car){t.wheel+=meters;return 0}
   t.foot+=meters
-  const next=t.touring&&doors[trail[t.stamps]]
-  if(!next||p.distanceToSquared(next.p)>16)return 0
-  t.stamps++
-  if(t.stamps===3){t.touring=false;notify('地标集章完成 · ¥95');return 95}
-  notify(next.name+'　盖章成功 '+t.stamps+'/3 · P 导航下一站')
   return 0
  }
  function pickup(p,time,take){
@@ -78,15 +73,14 @@ export function roam(life,doors,lockers,blocked,notify){
   return true
  }
  function panel(button){
-  const t=stats(),place=doors[trail[t.stamps]]
-  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>地标集章 '+t.stamps+'/3 · 徒步到入口盖章，集齐奖励 ¥95。快递柜每日可领一次补给。</p><div class="actions">'+
-   (place?button('tour','集章 · '+place.name):'已完成集章')+button('parcel','最近快递柜')+button('parked','上次离车处')+button('pin','收藏当前位置')+
+  const t=stats()
+  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>快递柜每日可领一次补给。</p><div class="actions">'+
+   button('parcel','最近快递柜')+button('parked','上次离车处')+button('pin','收藏当前位置')+
    t.spots.map((q,i)=>button('spot'+i,'★ '+(i+1)+'　'+Math.round(q[0])+', '+Math.round(q[2]))+button('drop'+i,'删除 '+(i+1))).join('')+
    '</div></details>'
  }
  function action(cmd,p,inside){
   const t=stats()
-  if(cmd==='tour'&&t.stamps<3){t.touring=true;return doors[trail[t.stamps]].p.clone()}
   if(cmd==='parked')return t.parked?new V().fromArray(t.parked):'还没有离车记录'
   if(cmd==='parcel')return lockers.slice().sort((a,b)=>a.distanceToSquared(p)-b.distanceToSquared(p))[0]?.clone()||'附近没有快递柜'
   if(cmd==='pin'){
