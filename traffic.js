@@ -21,6 +21,7 @@ export function desiredPace(cruise,gap,lead,wet){
 export function moveTraffic(path,cars,parked,people,player,wet,dt){
  const length=path.getLength()
  for(let car of cars){
+  if(car.wreck||car.burning){car.pace=0;continue}
   const at=meters=>path.getPoint((car.travel+meters/length)%1)
   const p=at(0),axis=at(.9).sub(p).normalize(),next=at(8).sub(at(6)).normalize()
   const turn=axis.x*next.z-axis.z*next.x

@@ -1,5 +1,16 @@
 import {T,s,walls,trim,decorations,clamp} from './campus.js'
-const falls=[]
+const falls=[],history=[]
+export function restoreWalls(blocks){
+ const p=walls.geometry.attributes.position
+ for(const f of history.reverse()){
+  for(const [i,y,a,b] of f.faces){p.setY(i,y);p.setY(i+1,a);p.setY(i+2,b)}
+  for(const [i,y] of f.boxes)trim.instanceMatrix.array[i*16+13]=y
+  s.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();f.mesh.dispose()
+ }
+ p.needsUpdate=trim.instanceMatrix.needsUpdate=true
+ history.length=falls.length=0
+ for(const b of blocks)b.gone=false
+}
 function belongs(b,x,z,pad){
  if(x<b.l-pad||x>b.h+pad||z<b.u-pad||z>b.b+pad)return false
  let inside=false
@@ -11,8 +22,8 @@ function belongs(b,x,z,pad){
  }
  return inside
 }
-export function collapseBuilding(point,blocks){
- const b=blocks.filter(b=>!b.gone&&belongs(b,point.x,point.z,1)).sort((a,b)=>a.center.distanceTo(point)-b.center.distanceTo(point))[0]
+export function collapseBuilding(point,blocks,exact=null){
+ const b=exact||blocks.filter(b=>!b.gone&&belongs(b,point.x,point.z,1)).sort((a,b)=>a.center.distanceTo(point)-b.center.distanceTo(point))[0]
  if(!b)return false
  b.gone=true
  const p=walls.geometry.attributes.position,faces=[],boxes=[],parts=[]
@@ -45,7 +56,7 @@ export function collapseBuilding(point,blocks){
   mesh.frustumCulled=false;mesh.receiveShadow=true
   parts.forEach((_,i)=>mesh.setColorAt(i,new T.Color([0x94897b,0xb0a293,0x716b64,0xa28b73][i%4])))
   s.add(mesh)
-  falls.push({t:0,faces,boxes,mesh,parts,dh})
+  falls.push({t:0,faces,boxes,mesh,parts,dh});history.push(falls.at(-1))
  }
  return true
 }

@@ -13,6 +13,15 @@ for(let door of doors){
  let tag=new T.Sprite(new T.SpriteMaterial({map:tex(label)}));tag.position.copy(door.p);tag.position.y=2.75;tag.scale.set(3.6,.75,1);s.add(tag);door.tag=tag
 }
 export function interior(){
+ const tv=canvas(512);tv.canvas.height=256
+ const tvMap=tex(tv)
+ function news(text,weather){
+  tv.fillStyle='#0d2942';tv.fillRect(0,0,512,256);tv.fillStyle='#65f7df';tv.font='bold 28px sans-serif';tv.fillText('JD  /  校园快讯     '+weather,24,50)
+  tv.fillStyle='white';tv.font='bold 30px sans-serif'
+  for(let i=0;i<3;i++)tv.fillText(text.slice(i*15,i*15+15),24,112+i*50)
+  tvMap.needsUpdate=true
+ }
+ news('按 Enter 查看校园动态','')
  let cache=new Map(),scene=new T.Scene(),cam=new T.PerspectiveCamera(63,1,.05,60),avatar=student(),obstacles=[],furniture
  scene.background=new T.Color(0xd7dedb);scene.add(avatar.root,new T.HemisphereLight(0xfff9ee,0xd6ac87,2.1))
  let lamp=new T.PointLight(0xffeac6,29,17);lamp.position.set(0,3.55,0);scene.add(lamp)
@@ -52,6 +61,10 @@ export function interior(){
     for(let j=0;j<5;j++)put(x*.819,.28+j*.302,z+1.1,.12,.076,.73,steel)
    }
    put(0,1.38,-7.4,3.7,2.76,.95,wood)
+   put(-3,.95,-7.35,1.1,1.9,1,0xccdfde);put(-3,1.37,-6.84,1.1,.04,.04,steel)
+   put(0,1.66,-6.86,2.95,1.62,.12,0x162432);const screen=new T.Mesh(new T.PlaneGeometry(2.82,1.5),new T.MeshBasicMaterial({map:tvMap}))
+   screen.position.set(0,1.66,-6.77);furniture.add(screen)
+
   }else if(id===4||id===3){
    for(let x of [-4,4])for(let z of [-4,1,4]){
     table(x,z,3.9,.88,.26,steel)
@@ -81,7 +94,7 @@ export function interior(){
   avatar.pose(t*8,dx||dz?.77:0,false,bike.visible)
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();cam.position.set(p.x*.85,3.48,p.z+4.3);cam.lookAt(p.x,1,p.z-1);r.render(scene,cam)
  }
- return {open,render,avatar,bike}
+ return {open,render,avatar,bike,news}
 }
 export function climate(){
  const coords=new Float32Array(3600*6),geo=new T.BufferGeometry()

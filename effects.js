@@ -53,7 +53,7 @@ export function effects(){
   }
   fragments.count=count;fragments.instanceMatrix.needsUpdate=true;if(count)fragments.instanceColor.needsUpdate=true
  }
- return {burst,update,get count(){return fragments.count}}
+ return {puff,burst,update,get count(){return fragments.count}}
 }
 export function fracture(v){
  if(!v.hinges||v.bus)return

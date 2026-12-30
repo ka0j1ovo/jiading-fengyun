@@ -118,7 +118,7 @@ export function guidance(state){
    add('G',race>=0?'取消计时':'环场计时',true)
    if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
    if(riding.damage>0)add('P','维修',true)
-   add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}if(!heat)add('R','车辆归位',true);add('C',firstView?'第三人称':'第一人称',true)
+   add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}if(!heat)add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
    let person=talker(),v=near(),id=roomNear(),l=closeTo(loot,2.4),cat=closeTo(catList,2.1)
    const {crouching,vault,winded}=state.get()
@@ -147,7 +147,7 @@ export function guidance(state){
    if(heat||weapon||person)add('左键','攻击',true)
    if(heat||weapon)add('U','方向闪避',true)
    if(unlock())add('0–'+unlock(),'切换装备',true);if(weapon)add('R','换弹',true)
-   if(life.bag.some(n=>n==='香蕉皮'||n==='弹簧垫'))add('Z','放道具',true)
+   if(life.bag.some(n=>['香蕉皮','弹簧垫','水气球','烟雾球'].includes(n)))add('Z','蓄力投掷 · Shift+Z 切换',true)
    if(!extra.length){add('WASD','走动',true);add('Shift','跑',true);add('空格','跳',true);add('C','视角',true);if(!crouching)add('G','蹲行',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
   }
   const overflow=main.splice(3)
@@ -164,6 +164,7 @@ export function guidance(state){
  }
  return {draw,tips,picture}
 }
+
 
 
 

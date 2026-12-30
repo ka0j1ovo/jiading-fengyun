@@ -97,21 +97,89 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #aim.confirmed{border-color:#ffce60}
 #aim.confirmed:after,#aim.confirmed:before{content:'';position:absolute;top:50%;left:50%;width:27px;height:2px;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(to right,#fff 25%,transparent 25% 75%,#fff 75%);filter:drop-shadow(0 1px 2px #181a20)}
 #aim.confirmed:after{transform:translate(-50%,-50%) rotate(-45deg)}
-</style>
+#bulletin,#result{position:absolute;background:#081824e6;border-left:4px solid #ff5b33;color:white;font:600 13px/1.8 "Microsoft YaHei";padding:8px 13px;border-radius:4px;right:25px;bottom:145px}
+#bulletin b{color:#ff735b}#result{left:50%;transform:translateX(-50%);top:14%;bottom:auto;right:auto;border-color:#ffbf48;min-width:250px;text-align:center}#result b{color:#ffcc57;font-size:19px}
+.big #result,.big #bulletin{display:none}
+
+#hud #bulletin{display:block;top:calc(12vh + 14.0625vw);right:2vw;bottom:auto;width:25vw;box-sizing:border-box;font-size:clamp(10px,1vw,15px);line-height:1.45}
+#hud #bulletin[hidden]{display:none}
+#hud:has(#feed:not([hidden])) :is(#goal,#quick){display:none!important}
+#feed{position:absolute;right:2vw;top:12vh;width:25vw;height:14.0625vw;outline:1px solid #fff6}
+#extra{position:absolute;left:2vw;top:max(235px,33vh);max-width:29vw;white-space:pre-line;background:#081824e0;color:#fff;border-left:3px solid #5ef5d0;padding:10px 14px;font:600 14px/1.7 system-ui}
+#extra:empty{display:none}</style></style>
 <canvas id="world"></canvas>
-<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><aside id="wanted" hidden><div></div><span></span><i></i></aside><div id="cash">
+<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><canvas hidden id="feed" width="384" height="216"></canvas><div id="extra"></div><aside id="bulletin" hidden></aside><section id="notices" aria-live="polite"><aside id="result" hidden></aside><div id="trophy"></div></section><aside id="wanted" hidden><div></div><span></span><i></i></aside><div id="cash">
 <div class="vitals"><strong>✚　生命</strong><b id="hpNum"></b></div>
 <div id="hpTrack" role="meter" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
 <div class="stamina">体力<i id="energyBar"></i></div>
 <div class="pockets"><span id="funds"></span><span id="equipped"></span></div>
 <div id="roamStatus" style="color:#ffcf70"></div><div id="magazine" hidden></div></div><div id="zone"><small id="time"></small><strong id="where"></strong></div><div id="goal"></div><section id="poi"><small>JIADING　 /　 校园导航</small><div id="filters"></div><div id="destinations"></div><div id="mapnote"></div></section><div id="quick">M 地图　P 手机　Esc 暂停　V 声音　H 界面</div><canvas id="radar" width="760" height="760"></canvas><div id="speed"></div><div id="tip"></div><div id="toast"></div><div id="hints"></div></div>
-<form id="dialog" hidden><small id="who"></small><p id="said"></p><div class="choices"><button type="button" id="deal"></button><button type="button" id="local"></button><button type="button" id="topic"></button></div><input id="say" maxlength="90" autocomplete="off" placeholder="问任务、专长、散步，或道歉…"><button>发送</button><button id="bye" type="button">离开</button></form><aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 3.3</small><div id="panel">
+<form id="dialog" hidden><small id="who"></small><p id="said"></p><div class="choices"><button type="button" id="deal"></button><button type="button" id="local"></button><button type="button" id="topic"></button></div><input id="say" maxlength="90" autocomplete="off" placeholder="问任务、专长、散步，或道歉…"><button>发送</button><button id="bye" type="button">离开</button></form><aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 4.0</small><div id="panel">
 <small>SHANGHAI　 /　 JIADING　 31° N</small>
 <h1>嘉定<em>风云</em></h1><div id="sub">上海大学 · 嘉定校区　/　自由漫游</div>
-<div id="buttons"><button id="start">进入校园<b>↗</b></button><button id="load" hidden>读取存档<b>↗</b></button><button id="help">操作与设置<b>＋</b></button><button id="restart" hidden>返回田径场<b>↻</b></button></div>
-<div id="controls" hidden><label><input type="checkbox" id="autoFull" checked> 开始时进入全屏</label>Esc / Tab 返回或暂停，长按 Esc 退出全屏<br>Shift+L 手电筒　反引号 自动步行<br>驾车 O 定速　逗号 / 句号 转向灯　斜杠 双闪<br>WASD 移动　Shift 跑步　空格跳跃 / 翻越 / 手刹<br>鼠标转向　F 上下车　C 一 / 三人称<br>M 地图标记　G 蹲行 / 环场计时　R 非通缉时归位<br>N 鸣笛　L 自动 / 开灯 / 关灯<br>Esc 暂停　P 手机　E 进出室内<br>B 拾取 / 回收 / 室内互动 / 驾车时按住后视<br>右键聚焦　L 换肩　N 坐下<br>O 轻步　I 劝解　U 闪避<br>K 摄影打卡　T 聊天　J 送礼　Y 约会　Q 吃饭团<br>左键攻击　1–4 装备　0 徒手　R 换弹　Z 恶作剧<br>X 翘头　飞行椅空格升 Shift 降　V 声音开关　H 隐藏界面<label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>总音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>校园环境<input id="ambientVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>载具与警笛<input id="trafficVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>动作与交互<input id="actionVol" type="range" min="0" max="1" step=".05" value="1"></label><label>辅助提示<select id="hintMode"><option value="auto">按需显示</option><option value="always">常驻</option><option value="never">仅关键操作</option></select></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option><option value="cinema">影院 · AO + 泛光</option></select></label></div></div>
-<div id="credits">非官方校园游戏　 ·　 地图参考 <a href="https://shumap.gicp.fun/#jd" target="_blank">上大拾光</a>　 ·　 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a></div></div>
+<div id="buttons"><button id="start">进入校园<b>↗</b></button><button id="load" hidden>读取存档<b>↗</b></button><button id="fresh">新游戏<b>＋</b></button><button id="files">存档管理<b>▤</b></button><button id="awards">成就大厅<b>☆</b></button><button id="quests">支线档案<b>◇</b></button><button id="help">操作与设置<b>＋</b></button><button id="restart" hidden>返回田径场<b>↻</b></button></div>
+</div><section id="controls" hidden><nav><button id="prefs">游戏设置</button><button id="binds">按键指南</button></nav><div id="prefsPage"><label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>总音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>校园环境<input id="ambientVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>载具与警笛<input id="trafficVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>动作与交互<input id="actionVol" type="range" min="0" max="1" step=".05" value="1"></label><label>辅助提示<select id="hintMode"><option value="auto">按需显示</option><option value="always">常驻</option><option value="never">仅关键操作</option></select></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option><option value="cinema">影院 · AO + 泛光</option></select></label><label><input type="checkbox" id="autoFull" checked> 开始时进入全屏</label></div><div id="bindPage" hidden><div>WASD 移动　Shift 跑步　空格 跳跃 / 翻越 / 手刹</div><div>鼠标 转向　F 上下车　C 切换视角　M 地图</div><div>G 蹲行 / 计时　R 脱困 / 换弹　B 互动 / 后视</div><div>O 轻步 / 定速　N 坐下 / 鸣笛　L 换肩 / 车灯</div><div>Shift+L 手电筒　反引号 自动步行</div><div>逗号 / 句号 转向灯　斜杠 双闪　X 翘头</div><div>飞行椅　空格 上升　Shift 下降</div><div>P 手机　E 进出室内　Enter 场景互动　I 劝解</div><div>K 拍照　T 聊天　J 送礼　Y 约会　Q 吃饭团</div><div>左键 攻击　右键 聚焦　U 闪避　0 徒手　1–4 装备</div><div>Shift+Z 切换投掷物　按住 Z 蓄力，松开投出</div><div>V 声音　H 隐藏界面　五星自动航拍</div><div>Esc / Tab 暂停或返回　长按 Esc 退出全屏</div></div></section><div id="credits">非官方校园游戏　 ·　 地图参考 <a href="https://shumap.gicp.fun/#jd" target="_blank">上大拾光</a>　 ·　 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a></div></div>
+<style>
+#home{overflow:auto;padding-block:4vh;align-items:safe center}
+#home #panel{width:min(540px,90vw);margin-block:auto}
+#home #buttons{width:100%;grid-template-columns:1fr 1fr;gap:9px}
+#home #buttons button{border-radius:9px;background:#102b38db;border:1px solid #ffffff29;padding:13px 16px;color:white;font-size:16px}
+#home #buttons button:hover,#archive button:hover{background:#21685e}
+#home #buttons #start{background:#65f6c9;color:#0b2730}
+#home #restart{display:none}
+#archive{position:fixed;inset:0;background:linear-gradient(125deg,#081b28fc,#122c38fa);z-index:1000;padding:5vh 6vw;color:#e7f6f6}
+#archTitle{font-size:26px;line-height:48px}
+#archive button{color:#affde0;background:#21424d;border-radius:6px;padding:9px 12px;margin:4px}
+#dismiss{float:right}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;overflow:auto;max-height:78vh;margin-top:18px;align-content:start}
+#cards article{background:#132f3d;border:1px solid #ffffff1f;border-radius:14px;padding:18px}
+#cards img{width:100%;height:130px;object-fit:cover;border-radius:7px;margin-top:12px}
+#cards p{white-space:pre-line;font:14px/1.65 system-ui;color:#afcbd3;margin:10px 0}
+#cards h3{margin:8px 0}#cards small{color:#76f5cb;letter-spacing:1px}
+#cards i{float:right;display:grid;place-items:center;background:linear-gradient(135deg,hsl(var(--tone) 62% 45%),#112a3c);font:36px serif;width:62px;height:62px;border-radius:20px;color:white}
+#cards .medal:not(.earned){filter:grayscale(1);opacity:.69}
+#cards progress{width:100%;height:6px;accent-color:#65ffce}
+#trophy{position:fixed;bottom:16%;left:50%;transform:translateX(-50%);background:#0d2436ee;padding:12px 22px;border-radius:12px;color:#ffd884;opacity:0;pointer-events:none;z-index:90}
+#notices{position:absolute;right:2vw;top:36%;width:min(320px,31vw);display:grid;gap:9px;pointer-events:none;z-index:12}
+#notices :is(#result,#trophy){position:static;transform:none;min-width:0;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,1vw,14px);line-height:1.6;padding:10px 14px}
+#notices #result b{font-size:1.22em}
+#notices #trophy{border-left:4px solid #ffd884;border-radius:4px}
+#hud:has(#feed:not([hidden])) #notices{top:2vh;width:25vw}
+#hud.big #notices,body:has(#phone:not([hidden])) #notices,body:has(#dialog:not([hidden])) #notices{display:none}
+@media(max-height:620px),(max-width:820px){
+ #notices{top:38%;width:33vw}
+ #notices :is(#result,#trophy){padding:5px 8px;font-size:11px;line-height:1.35}
+ #hud:has(#feed:not([hidden])) #notices{top:1vh}
+}
+#home{--u:min(.069444vw,.125vh);font-size:calc(16 * var(--u));padding:0 6vw;overflow:clip;display:flex;align-items:center;justify-content:space-between}
+#home #panel{width:35em;margin:0}
+#home #panel small,#home #edition{font-size:.86em}
+#home #edition{top:4vh;right:6vw;padding:.55em 1em}
+#home #credits{bottom:4vh;left:6vw;font-size:.82em}
+#home #panel h1{font-size:7em;margin:.15em 0 .08em}
+#home #sub{font-size:1.05em;margin:.6em 0 2em}
+#home #buttons{gap:.65em}
+#home #buttons button{font-size:1.12em;padding:0 1.1em;height:3.1em;line-height:1.25}
+#home #buttons button b{font-size:1em}
+#home #buttons #help:last-of-type,#home #buttons:has(#load:not([hidden])) #help{grid-column:1/-1}
+#home #controls{box-sizing:border-box;max-height:none;overflow:visible;width:37em;height:37em;margin:0;background:#071e2df2;border:1px solid #ffffff33;border-radius:1.25em;padding:1.65em 2em;color:#edf8ff;font-size:inherit;line-height:1.3;box-shadow:0 1.2em 4em #04132255}
+#controls nav{display:flex;gap:.4em;background:#061822;padding:.28em;border-radius:.7em;margin-bottom:1em}
+#controls nav button{flex:1;font-size:1.1em;font-weight:bold;padding:.65em;border-radius:.45em;color:#b6ccd4;background:transparent}
+#controls:has(#bindPage[hidden]) #prefs,#controls:has(#prefsPage[hidden]) #binds{background:#65f6c9;color:#092336}
+#home #controls label{width:100%;height:3.25em;font-size:1.08em;border-bottom:1px solid #ffffff17}
+#controls label:last-child{flex-direction:row-reverse}
+#controls input[type=range],#controls select{font-size:1em;width:54%;accent-color:#ffc449}
+#controls input[type=checkbox]{width:1.3em;height:1.3em;font-size:inherit}
+#controls select{color:white;background:#1a394a;border:1px solid #ffffff36;border-radius:.4em;padding:.4em}
+#bindPage div{font-size:1em;height:2.12em;display:flex;align-items:center;border-bottom:1px solid #ffffff14;white-space:nowrap}
+@media(max-aspect-ratio:1/1){
+#home{--u:min(.15vw,.064vh);flex-direction:column;justify-content:center;gap:2em}
+#home #credits{bottom:2vh;font-size:.7em}#home #edition{top:2vh}
+}
+</style><section hidden id="archive"><button id="dismiss">返回　Esc</button><strong id="archTitle"></strong><div id="cards"></div></section>
 <script>/*bundle*/</script></html>
+
+
 
 
 
