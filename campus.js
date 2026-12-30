@@ -138,4 +138,4 @@ function finish(material,floor){
 }
 finish(ground.material,true);finish(walls.material,false)
 export const lamps=detail.furniture.filter(row=>row[4]===.22&&row[1]>4)
-export {trim,decorations}
+export {trim,decorations,trunk,leaves,crown}

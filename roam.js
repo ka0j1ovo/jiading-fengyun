@@ -66,7 +66,7 @@ export function roam(life,doors,lockers,blocked,notify){
   const next=t.touring&&doors[trail[t.stamps]]
   if(!next||p.distanceToSquared(next.p)>16)return 0
   t.stamps++
-  if(t.stamps===3){t.touring=false;life.xp+=35;notify('地标集章完成 · ¥60 · 能力 +35');return 60}
+  if(t.stamps===3){t.touring=false;notify('地标集章完成 · ¥95');return 95}
   notify(next.name+'　盖章成功 '+t.stamps+'/3 · P 导航下一站')
   return 0
  }
@@ -79,7 +79,7 @@ export function roam(life,doors,lockers,blocked,notify){
  }
  function panel(button){
   const t=stats(),place=doors[trail[t.stamps]]
-  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>地标集章 '+t.stamps+'/3 · 徒步到入口盖章，集齐奖励 ¥60。快递柜每日可领一次补给。</p><div class="actions">'+
+  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>地标集章 '+t.stamps+'/3 · 徒步到入口盖章，集齐奖励 ¥95。快递柜每日可领一次补给。</p><div class="actions">'+
    (place?button('tour','集章 · '+place.name):'已完成集章')+button('parcel','最近快递柜')+button('parked','上次离车处')+button('pin','收藏当前位置')+
    t.spots.map((q,i)=>button('spot'+i,'★ '+(i+1)+'　'+Math.round(q[0])+', '+Math.round(q[2]))+button('drop'+i,'删除 '+(i+1))).join('')+
    '</div></details>'

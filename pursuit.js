@@ -49,6 +49,6 @@ export function wantedDisplay(panel){
   }
   prev=n
   status.textContent=state==='danger'?'即将被捕 · 拉开距离':state==='fade'?'脱离追捕　'+(duration-escape).toFixed(1)+' 秒':searching?'失去视线 · 搜寻中':air?'空中锁定 · 寻找遮挡':'追捕中'
-  bar.style.transform='scaleX('+Math.min(1,state==='danger'?caught/1.45:escape/duration)+')'
+  bar.style.transform='scaleX('+Math.min(1,state==='danger'?caught/2.9:escape/duration)+')'
  }
 }

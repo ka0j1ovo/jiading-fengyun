@@ -45,9 +45,9 @@ export function walkingView(){
    shoulder=damp(shoulder,side*focus,13,dt)
    distance=damp(distance,desired,11,dt)
   },
-  place(aim,yaw,cast,probe){
-   const direction=new Vector3(Math.cos(yaw)*Math.sign(shoulder),0,Math.sin(yaw)*Math.sign(shoulder))
-   const amount=.59*Math.abs(shoulder)
+  place(aim,yaw,cast,probe,armed=false){
+   const direction=new Vector3(Math.cos(yaw)*(armed?side:Math.sign(shoulder)),0,Math.sin(yaw)*(armed?side:Math.sign(shoulder)))
+   const amount=armed?.76+.13*focus:.59*Math.abs(shoulder)
    if(amount>.002){
     cast.set(aim,direction)
     aim.addScaledVector(direction,Math.max(0,probe(cast.ray,amount+.2)-.2))

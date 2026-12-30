@@ -25,7 +25,7 @@ window.checkGame=async()=>{
  reset();enter();resident.p.root.position.copy(own.root.position);own.speed=9;seenHit=-100;time=0;npcStep(resident,.01);check(heat===0&&resident.down,'first hit')
  resident.down=0;resident.p.root.position.copy(own.root.position);npcStep(resident,.01);check(heat===2,'second hit')
  reset();crime(5);wanted(.04);check(stars()===5&&cops.every(u=>u.v.root.visible),'stars')
- police.root.position.copy(player);for(let j=0;j<40;j++)wanted(.045)
+ police.root.position.copy(player);for(let j=0;j<40;j++)wanted(.045);check(!film,'arrest grace');for(let j=0;j<32&&!film;j++)wanted(.045)
  check(film>0,'cut');tickFilm(4);check(!film&&heat===0&&player.x===129.2,'respawn')
  reset();life.escapes=1;life.rumor=true;life.drift=310;life.evil=14;check(unlock()===4,'quest')
  const intact=walls.geometry.attributes.position
@@ -98,7 +98,7 @@ window.checkGame=async()=>{
  const len=life.bag.length;player.copy(lockers[0]);interact();interact();check(life.bag.length===len+1,'parcel')
  let award=0
  for(let i=0;i<3;i++){const p=outing.action('tour',player);award+=outing.advance(p,null,3)}
- check(award===60&&outing.stats().foot>=9&&outing.stats().wheel>=0,'tour')
+ check(award===95&&outing.stats().foot>=9&&outing.stats().wheel>=0,'tour')
  showPhone();check($('phone').querySelector('[data-do=parcel]'),'phone controls')
  frames.push('10 roam features OK, lockers '+lockers.length)
  reset();active=begun=true
@@ -140,5 +140,3 @@ try{
  console.log('save and rooms OK')
 }finally{await b.close()}
 })()
-
-

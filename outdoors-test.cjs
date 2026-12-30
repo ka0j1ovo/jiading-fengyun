@@ -45,7 +45,7 @@ window.outdoors=()=>{
   onkeydown({code:'KeyO'});check(quiet,'walk')
   flock.update(2,.01,player,1,false,0)
   check(birdView()?.ready,'photo '+site.name)
-  const orig=cash;guide.picture();guide.picture();check(cash===orig+25,'payment')
+  const orig=cash;guide.picture();guide.picture();check(cash===orig+35,'payment')
   flock.update(2,.1,player,8,false,0);check(site.flight>0,'take off')
   flock.update(2,14,player,0,false,0);check(!site.flight,'return')
   quiet=false
@@ -72,4 +72,3 @@ try{
  assert.deepEqual(errors,[]);console.log('time and weather OK')
 }finally{await b.close()}
 })()
-

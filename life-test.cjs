@@ -18,7 +18,7 @@ window.regress=()=>{
   check(riding.root.position.z===-55&&riding.speed===12&&heat===n,'wanted warp')
   hud();check(!$('hints').textContent.includes('车辆归位'),'hints')
  }
- heat=0;onkeydown({code:'KeyR'});check(riding.root.position.z===32&&!riding.speed,'free warp')
+ heat=3;riding.speed=0;onkeydown({code:'KeyR'});check(heat===3&&Math.abs(riding.root.position.z+55)<=8.01&&!riding.speed,'local recovery')
  reset();life.visited=[1,2,3];life.escapes=1;life.rumor=false;check(unlock()===2,'public challenge')
  for(let o of staff){
   player.copy(o.p.root.position);openTalk();check(conversation===o,'talk '+o.name)
@@ -46,5 +46,3 @@ window.regress=()=>{
  await p.click('#bye');assert.deepEqual(errors,[]);console.log('warp, NPCs, challenges, old save OK')
  }finally{await b.close()}
 })()
-
-

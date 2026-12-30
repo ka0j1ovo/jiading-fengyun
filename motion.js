@@ -24,7 +24,7 @@ export function drive(o,dt,f,d,brake,rain,paved){
  let grip=0
  for(let w of o.wheels){
   const {x,z}=w.position
-  w.grip=air?1:paved(p.x+x*cz-z*sx,p.z+x*sx+z*cz)?rain?.78:1:rain?.37:.59
+  w.grip=air?1:paved(p.x+x*cz-z*sx,p.z+x*sx+z*cz)?rain?.93:1:rain?.76:.83
   grip+=w.grip
  }
  grip/=o.wheels.length||1
@@ -34,7 +34,7 @@ export function drive(o,dt,f,d,brake,rain,paved){
  const power=stop?21:f<0?6:(o.bike?6:o.bus?6.5:11)*(1-.55*Math.min(1,abs/top))
  const hand=brake&&!o.air
  let nv=v+dt*f*power*grip
- let drag=dt*((hand?16*grip:!f?2.7:.35)+abs*(1-grip)*.68)
+ let drag=dt*((hand?16*grip:!f?2.7:.35)+abs*(1-grip)*.33)
  o.speed=Math.sign(nv)*cap(Math.abs(nv)-drag,0,nv<0?(o.bike?2:7):top)
  o.steer=ease(o.steer||0,d,d?10:16,dt)
  const turn=o.steer*cap(v/4,-1,1)*(o.bus?1.23:1.91)*(hand?1.5:1)*Math.sqrt(grip)/(1+abs*abs*.00165)

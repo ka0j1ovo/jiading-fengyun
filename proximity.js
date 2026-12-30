@@ -8,17 +8,17 @@ export function obstacleGrid(){
    cells.get(id).push({x,z,radius})
   }
  }
- function test(x,z,pad){
+ function test(x,z,pad,vehicle=false){
   const span=pad+.32
   for(let u=Math.floor((x-span)/8);u<=Math.floor((x+span)/8);u++){
    for(let v=Math.floor((z-span)/8);v<=Math.floor((z+span)/8);v++){
     let list=cells.get(key(u,v));if(!list)continue
-    for(let p of list)if((p.x-x)**2+(p.z-z)**2<(pad+p.radius)**2)return true
+    for(let p of list)if(!p.removed&&(!vehicle||p.radius===.16)&&(p.x-x)**2+(p.z-z)**2<(pad+p.radius)**2)return true
    }
   }
   return false
  }
- return {add,test}
+ return {add,test,remove(x,z){for(const p of cells.get(key(Math.floor(x/8),Math.floor(z/8)))||[])if(p.x===x&&p.z===z)p.removed=true},restore(){for(const list of cells.values())for(const p of list)p.removed=false}}
 }
 // Wall triangles keep their horizontal footprint during destruction.
 // Read live vertex heights on each cast so debris never leaves an invisible wall.

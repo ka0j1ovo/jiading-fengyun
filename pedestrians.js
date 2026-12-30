@@ -28,7 +28,7 @@ export function pets(cats,blocked){
  }
  return (dt,time,p,driving,rain,night,loud)=>{
   for(const [i,k] of cats.entries()){
-   const m=k.root,q=m.position,d=q.distanceTo(p)
+   if(k.dead)continue;const m=k.root,q=m.position,d=q.distanceTo(p)
    m.visible=d<95;k.follow=Math.max(0,k.follow-dt)
    if(d>115&&!k.follow&&q.distanceToSquared(new V(k.x,0,k.z))<16)continue
    k.scared=Math.max(0,k.scared-dt)
@@ -76,7 +76,7 @@ export function encounter(folks,dist,player,life){
   settle(t,remember){
    if(!this.near()||pair.some(o=>o.down))return false
    for(let o of pair){life.friends[o.id]=(life.friends[o.id]||0)+2;remember?.(o,'help')}
-   life.xp+=15;life.mediations=(life.mediations||0)+1
+   life.mediations=(life.mediations||0)+1
    this.clear();next=t+85;return true
   }
  }

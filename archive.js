@@ -20,6 +20,8 @@ export function validate(a){
  if(a.raid&&(!num(a.raid.left)||!num(a.raid.t))||a.fishing&&!num(a.fishing.t)||a.chase&&!object(a.chase))reject()
  if(a.cats&&(!Array.isArray(a.cats)||!a.cats.every(v=>vec(v,4))))reject()
  if(a.loot&&(!Array.isArray(a.loot)||!a.loot.every(num)))reject()
+ if(a.fallen&&(!Array.isArray(a.fallen)||a.fallen.length>15000||!a.fallen.every(v=>vec(v,3))))reject()
+ if(a.dead&&(!Array.isArray(a.dead)||!a.dead.every(v=>vec(v,4))))reject()
  if(a.shot&&!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(a.shot))throw Error('缩略图异常')
  JSON.stringify(a,(k,v)=>{if(['__proto__','prototype','constructor'].includes(k)||typeof v==='string'&&/[<>&"]/u.test(v)||typeof v==='number'&&!num(v))throw Error('无效字段');return v})
  return a
@@ -68,7 +70,8 @@ export function archive(api){
   stories.forEach(([name,hint],i)=>{
    const d=document.createElement('article')
    d.innerHTML='<small>'+(l.done?.[i]?'✓ 已完成':l.story?.id===i?'进行中':'故事 '+(i+1))+'</small><h3>'+name+'</h3><p>'+hint+'</p>'
-   d.append(btn(l.story?.id===i?'放弃':'追踪',()=>{if(!api.played()){alert('请先进入游戏，再按 Esc 选择支线');return}if((l.job||l.story)&&!confirm('结束当前委托并更新追踪？'))return;if(api.select(i))pane.hidden=true}))
+   if(l.story?.id===i)d.append(btn('放弃',()=>{if(api.played()&&confirm('放弃当前任务？')&&api.select(i))pane.hidden=true}))
+   else d.insertAdjacentHTML('beforeend','<small>'+api.where(i)+'</small>')
    list.append(d)
   })
  }

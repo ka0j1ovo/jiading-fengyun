@@ -14,12 +14,13 @@ export function guidance(state){
   const scene=state.get().dispute.current
   if(scene)add(scene,3,'！','寻找钥匙','靠近争执的两人，按 I 劝解','#ff824c')
   add(depot,1,'收','东门回收站','B 卖掉旧瓶和废书')
+  for(const m of state.markers||[])add(m.p,3,m.secret?'？':life.done?.[m.id]?'✓':'!',m.name,'步行进入光圈 · Enter 接取',m.secret?'#d7a3ff':'#ffc34f')
   add(route[0],3,'旗','环场计时赛','上车后按 G 开赛')
   ramps.forEach((p,i)=>add(p,3,'跃',i?'西侧跳台':'东侧跳台','驾车加速冲过跳台'))
   shots.forEach(([name,x,z],i)=>add(pt(x,z),3,life.photos.includes(i)?'✓':'拍',name+' · 摄影','步行到附近按 K 拍照',life.photos.includes(i)?'#9eb5b6':colors[3]))
-  for(const o of state.staff){const [title,icon,label]=state.jobs[o.role];add(o.p.root.position,4,icon,o.name+' · '+title,'T '+label)}
+  for(const o of state.staff){if(o.dead)continue;const [title,icon,label]=state.jobs[o.role];add(o.p.root.position,4,icon,o.name+' · '+title,'T '+label)}
   for(let o of fleet)if(o!==state.get().riding)add(o.root.position,2,o===own?'我':o.air?'飞':o.bus?'巴':o.bike?'骑':'车',o.name,o===own?'F 上车 · P 改装':'F 上车',o===own?'#ff595d':o.air?'#c095ff':colors[2])
-  for(let o of catList)add(o.root.position,4,'猫',o.name+' · '+o.mood,'B 喂猫粮或饭团')
+  for(let o of catList)if(!o.dead)add(o.root.position,4,'猫',o.name+' · '+o.mood,'B 喂猫粮或饭团')
   for(let o of cops)if(o.v.root.visible)add((o.out?o.p:o.v).root.position,4,'警','巡逻队','注意追捕距离','#ff784b')
   for(let o of loot)if(o.ready<=state.get().time)add(o.root.position,5,'拾',o.name,'B 拾取')
   return a
@@ -34,9 +35,9 @@ export function guidance(state){
    if(bird.night)return notify('鸟群已经归巢，白天再来吧')
    if(!bird.ready)return notify(bird.site.flight?'等鸟群落地再拍':'按 O 轻步靠近，镜头对准鸟群')
    const {site}=bird,fresh=!life.birdPhotos.includes(site.id)
-   if(fresh){life.birdPhotos.push(site.id);state.reward(25);life.xp+=10}
+   if(fresh){life.birdPhotos.push(site.id);state.reward(35)}
    $('flashShot').animate([{opacity:.84},{opacity:0}],{duration:350})
-   state.capture('观鸟-'+site.name);notify('观鸟 '+life.birdPhotos.length+'/3'+(fresh?' · 收入 25 元　能力 +10':' · 照片已保存'));return
+   state.capture('观鸟-'+site.name);notify('观鸟 '+life.birdPhotos.length+'/3'+(fresh?' · 收入 35 元':' · 照片已保存'));return
   }
   if(!life.photos.includes(i)){life.photos.push(i);state.reward(15)}
   $('flashShot').animate([{opacity:.85},{opacity:0}],{duration:360})
@@ -118,9 +119,9 @@ export function guidance(state){
    add('G',race>=0?'取消计时':'环场计时',true)
    if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
    if(riding.damage>0)add('P','维修',true)
-   add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}if(!heat)add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
+   add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
-   let person=talker(),v=near(),id=roomNear(),l=closeTo(loot,2.4),cat=closeTo(catList,2.1)
+   let person=talker(),v=near(),id=roomNear(),l=closeTo(loot,2.4),cat=closeTo(catList.filter(k=>!k.dead),2.1)
    const {crouching,vault,winded}=state.get()
    if(state.availableSeat())add('N','坐下休息')
    if(vault)add('空格','翻越中')
@@ -144,6 +145,7 @@ export function guidance(state){
    if(shots.some(([,x,z])=>dist(p,pt(x,z))<7))add('K','拍照打卡')
    if(person){add('T',person.name+' · '+state.jobs[person.role][0]);add('J','送饭团',true);if(life.friends[person.id]>=4)add('Y',life.date===person.id?'结束同行':'约会',true)}
    if(v)add('F',(v===own?'驾驶':'上车 · ')+v.name)
+   if(weapon){add('右键','聚焦',true);if(!firstView)add('L','切换肩侧',true)}
    if(heat||weapon||person)add('左键','攻击',true)
    if(heat||weapon)add('U','方向闪避',true)
    if(unlock())add('0–'+unlock(),'切换装备',true);if(weapon)add('R','换弹',true)
@@ -154,11 +156,11 @@ export function guidance(state){
   const primary=main.join('　')
   if($('tip').innerHTML!==primary)$('tip').innerHTML=primary
   let all=[...overflow,...extra]
-  if(all.length>4)all=all.slice(Math.floor(time/4)%2?4:0,Math.floor(time/4)%2?8:4)
+  if(all.length>4){const from=Math.floor(time/4)%Math.ceil(all.length/4)*4;all=all.slice(from,from+4)}
   const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().crouching,!!state.get().winded,!!talker(),!!state.get().dispute.near()].join('/')
   if(lastMode!==mode){lastMode=mode;expires=performance.now()+9200}
   const pref=$('hintMode').value
-  const show=pref==='always'||(pref==='auto'&&(performance.now()<expires||room>=0||heat||state.get().focused))
+  const show=pref==='always'||(pref==='auto'&&(main.length>0||performance.now()<expires||room>=0||heat||state.get().focused))
   const secondary=show?all.join('　'):''
   if($('hints').innerHTML!==secondary)$('hints').innerHTML=secondary
  }

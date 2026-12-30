@@ -38,7 +38,7 @@ window.probe=()=>{
  const a=JSON.parse(localStorage['jiading.slot1'])
  validate(a);check(a.life.medals[7],'badge')
  const prev=cash;cash=4;loadSave(a);check(cash===prev,'slot restored')
- own.root.position.set(129,0,80);heat=2;unstuck(own);check(own.root.position.z===80,'wanted')
+ own.root.position.set(129,0,80);heat=2;unstuck(own);check(heat===2&&dist(own.root.position,pt(129,80))>0&&dist(own.root.position,pt(129,80))<=8.1,'wanted local recovery')
  heat=0;unstuck(own);check(own.root.position.distanceTo(pt(129,80))<=8.1,'short')
  own.damage=95;cut('已被逮捕');tickFilm(4);check(!own.damage&&own.root.position.distanceTo(slots[0][0])<.1,'respawn')
  pause();$('files').click()
@@ -67,5 +67,3 @@ window.probe=()=>{
  assert.equal(errors.length,0)
  }finally{await b.close()}
 })()
-
-
