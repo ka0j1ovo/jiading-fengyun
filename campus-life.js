@@ -5,22 +5,22 @@ export function damageAt(speed){
 export function progressOf(life){
  const visits=new Set(life.visited).size
  const tasks=[
-  ['探索室内地点',visits,3,'走到青色入口按 E，重复进入不累计'],
-  ['成功脱离追捕',life.escapes,1,'甩开巡逻队，等所有星消失','2 · 脉冲枪'],
+  ['探索室内地点',visits,3,'走到青色入口按 E，重复进入不累计','1 · 手枪'],
+  ['成功脱离追捕',life.escapes,1,'甩开巡逻队，等所有星消失','2 · 冲锋枪'],
   ['走遍五处室内',visits,5,'宿舍、食堂、教学楼、图书馆、超市'],
-  ['累计漂移积分',life.drift,200,'驾车加速，转向时按住空格侧滑'],
-  ['累计恶名',life.evil,10,'触发通缉可积累恶名，消星后保留','3 · 重炮']
+  ['累计漂移积分',life.drift,200,'驾车加速，转向时按住空格侧滑','3 · 步枪'],
+  ['累计恶名',life.evil,10,'触发通缉可积累恶名，消星后保留','4 · 火箭炮']
  ].map(([name,value,max,hint,reward])=>({name,value:Math.min(max,Math.floor(value)),max,hint,reward,done:value>=max}))
  const index=tasks.findIndex(t=>!t.done),next=tasks[index]
- const level=index<0?2:index>=2?1:0
- const summary=next?'阶段 '+(index+1)+'/5　'+next.name+' '+next.value+'/'+next.max:'全部完成 · 重炮已解锁'
+ const level=index<0?4:index>=4?3:Math.min(2,index)
+ const summary=next?'阶段 '+(index+1)+'/5　'+next.name+' '+next.value+'/'+next.max:'全部完成 · 火箭炮已解锁'
  return {level,next,summary,index,tasks}
 }
 export function taskPanel(life,doors,button){
  const {tasks,index,next,level}=progressOf(life)
- const list=tasks.map((t,i)=>'<div class="objective '+(i===index?'now':t.done?'done':'')+'"><b>'+(t.done?'✓':'0'+(i+1))+'</b><div>'+t.name+'<span>'+t.value+' / '+t.max+'</span><progress max="'+t.max+'" value="'+t.value+'"></progress>'+(t.reward?'<small>奖励　'+t.reward+(level>=(i===1?1:2)?'　已解锁':'')+'</small>':'')+'</div></div>').join('')
+ const list=tasks.map((t,i)=>'<div class="objective '+(i===index?'now':t.done?'done':'')+'"><b>'+(t.done?'✓':'0'+(i+1))+'</b><div>'+t.name+'<span>'+t.value+' / '+t.max+'</span><progress max="'+t.max+'" value="'+t.value+'"></progress>'+(t.reward?'<small>奖励　'+t.reward+(level>=Number(t.reward[0])?'　已解锁':'')+'</small>':'')+'</div></div>').join('')
  const locations=doors.map(d=>(life.visited.includes(d.id)?'✓ ':'○ ')+d.name).join('　')
- return '<section class="journal"><strong>公开挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'按 1 / 2 / 3 切换装备')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+button('track',life.track===false?'显示追踪':'隐藏追踪')+'</div></section>'
+ return '<section class="journal"><strong>主线挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'1–4 切换装备 · R 换弹 · 0 徒手')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+button('track',life.track===false?'显示追踪':'隐藏追踪')+'</div></section>'
 }
 export const jobs=[
  ['向导','导','下一站去哪','你走过的地方我都记着。要我帮你找下一处入口吗？'],

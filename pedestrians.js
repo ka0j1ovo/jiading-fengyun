@@ -59,7 +59,7 @@ export function encounter(folks,dist,player,life){
    if(pair&&(heat||t>expiry||pair.some(o=>o.down||o.angry>0))){this.clear();next=t+34}
    if(pair||heat||racing||t<next)return
    next=t+6
-   const near=folks.filter(o=>!o.down&&!(o.angry>0)&&o.id!==life.date&&o.emotion!=='害怕'&&dist(o.p.root.position,player)<42)
+   const near=folks.filter(o=>!o.offDuty&&!o.down&&!(o.angry>0)&&o.id!==life.date&&o.emotion!=='害怕'&&dist(o.p.root.position,player)<42)
    for(let a of near){
     const b=near.find(o=>o!==a&&dist(o.p.root.position,a.p.root.position)<5.5)
     if(!b)continue
@@ -73,9 +73,9 @@ export function encounter(folks,dist,player,life){
    pair=null
   },
   near(){return pair?.some(o=>dist(player,o.p.root.position)<4.8)},
-  settle(t){
+  settle(t,remember){
    if(!this.near()||pair.some(o=>o.down))return false
-   for(let o of pair)life.friends[o.id]=(life.friends[o.id]||0)+2
+   for(let o of pair){life.friends[o.id]=(life.friends[o.id]||0)+2;remember?.(o,'help')}
    life.xp+=15;life.mediations=(life.mediations||0)+1
    this.clear();next=t+85;return true
   }

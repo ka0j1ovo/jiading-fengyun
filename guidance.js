@@ -10,6 +10,7 @@ export function guidance(state){
   const a=[],add=(p,type,icon,label,help,col=colors[type])=>a.push({p,type,icon,label,help,col})
   doors.forEach((d,i)=>add(d.p,1,['宿','餐','课','书','店'][i],d.name,'E 进入 · B '+d.action))
   for(const o of state.flock.sites)add(o.p,3,life.birdPhotos.includes(o.id)?'✓':'鸟',o.name+' · 观鸟','白天按 O 轻步靠近，镜头对准后按 K')
+  for(const q of state.lockers)add(q,1,'柜','快递柜','步行靠近按 B · 每日补给')
   const scene=state.get().dispute.current
   if(scene)add(scene,3,'！','寻找钥匙','靠近争执的两人，按 I 劝解','#ff824c')
   add(depot,1,'收','东门回收站','B 卖掉旧瓶和废书')
@@ -97,12 +98,17 @@ export function guidance(state){
    g.fillStyle='#071e28';g.font='bold '+size*1.36+'px Microsoft YaHei';g.textAlign='center';g.textBaseline='middle';g.fillText(a.icon,x,z+size*.05)
   }
  }
+ let lastMode=null,expires=0
  function tips(){
   const {p,atlas,room,riding,race,combo,hp,weapon,heat,firstView,time}=state.get()
   if(atlas){$('hints').textContent='';return}
   let main=[],extra=[]
   const add=(k,v,secondary=false)=>(secondary?extra:main).push('<kbd>'+k+'</kbd> '+v)
-  if(room>=0){add('B',doors[room].action);add('E','离开');add('WASD','室内走动',true)}
+  if(state.get().focused){
+   add('K','自由随拍');if(!firstView)add('L','切换左右肩');if(state.get().seat)add('N','起身')
+  }else if(state.get().seat){
+   add('N','起身');add('右键','聚焦随拍',true);add('C','切换视角',true)
+  }else if(room>=0){add('B',doors[room].action);add('E','离开');add('WASD','室内走动',true)}
   else if(riding){
    const fast=Math.abs(riding.speed)>3||p.y>2
    add('F',fast?'跳车 · 可能受伤':'下车')
@@ -110,10 +116,18 @@ export function guidance(state){
    else if(riding.bike)add('X','翘头')
    else add('空格',combo?'漂移 +'+Math.floor(combo):'手刹漂移')
    add('G',race>=0?'取消计时':'环场计时',true)
+   if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
    if(riding.damage>0)add('P','维修',true)
    add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}if(!heat)add('R','车辆归位',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
    let person=talker(),v=near(),id=roomNear(),l=closeTo(loot,2.4),cat=closeTo(catList,2.1)
+   const {crouching,vault,winded}=state.get()
+   if(state.availableSeat())add('N','坐下休息')
+   if(vault)add('空格','翻越中')
+   else if(state.benchAhead())add('空格','翻越长椅')
+   if(state.get().night>.3)add('Shift+L','手电筒',true)
+   if(crouching)add('G','站起')
+   if(winded)add('Shift','体力恢复中',true)
    const bird=state.birdView()
    if(bird&&!bird.night){
     if(bird.ready)add('K','拍摄鸟群')
@@ -122,7 +136,8 @@ export function guidance(state){
    }else if(state.get().quiet)add('O','恢复步行')
    if(state.get().dispute.near())add('I','劝解争执')
    if(hp<95&&life.bag.includes('饭团'))add('Q','吃饭团回血')
-   if(dist(p,depot)<6)add('B','卖掉废品')
+   if(state.outing.here(p)>=0)add('B','领取每日补给')
+   else if(dist(p,depot)<6)add('B','卖掉废品')
    else if(l)add('B','拾取'+l.name)
    else if(cat)add('B','喂'+cat.name+' · '+cat.mood)
    if(id>=0)add('E','进入'+doors[id].name)
@@ -131,15 +146,21 @@ export function guidance(state){
    if(v)add('F',(v===own?'驾驶':'上车 · ')+v.name)
    if(heat||weapon||person)add('左键','攻击',true)
    if(heat||weapon)add('U','方向闪避',true)
-   if(unlock())add('1–'+(unlock()+1),'切换装备',true)
+   if(unlock())add('0–'+unlock(),'切换装备',true);if(weapon)add('R','换弹',true)
    if(life.bag.some(n=>n==='香蕉皮'||n==='弹簧垫'))add('Z','放道具',true)
-   if(!extra.length){add('WASD','走动',true);add('Shift','跑',true);add('空格','跳',true);add('C','视角',true)}
+   if(!extra.length){add('WASD','走动',true);add('Shift','跑',true);add('空格','跳',true);add('C','视角',true);if(!crouching)add('G','蹲行',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
   }
   const overflow=main.splice(3)
-  $('tip').innerHTML=main.join('　')
+  const primary=main.join('　')
+  if($('tip').innerHTML!==primary)$('tip').innerHTML=primary
   let all=[...overflow,...extra]
   if(all.length>4)all=all.slice(Math.floor(time/4)%2?4:0,Math.floor(time/4)%2?8:4)
-  $('hints').innerHTML=all.join('　')
+  const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().crouching,!!state.get().winded,!!talker(),!!state.get().dispute.near()].join('/')
+  if(lastMode!==mode){lastMode=mode;expires=performance.now()+9200}
+  const pref=$('hintMode').value
+  const show=pref==='always'||(pref==='auto'&&(performance.now()<expires||room>=0||heat||state.get().focused))
+  const secondary=show?all.join('　'):''
+  if($('hints').innerHTML!==secondary)$('hints').innerHTML=secondary
  }
  return {draw,tips,picture}
 }

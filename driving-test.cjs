@@ -46,4 +46,3 @@ try{
  assert.deepEqual(errors,[]);console.log('mirror, B rear, lights, horn, rain OK')
 }finally{await b.close()}
 })()
-

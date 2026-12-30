@@ -17,4 +17,3 @@ try{
  await p.keyboard.press('m');await p.waitForTimeout(500);await p.screenshot({path:'预览/校园地图.jpg'})
 }finally{await b.close()}
 })()
-

@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嘉定风云 · 3.3 同机位对比</title>
+<style>body{background:#101b22;color:#eef8f7;max-width:960px;margin:4vh auto;padding:0 3vw;font:15px system-ui}small{color:#ffcd66;font-weight:bold;letter-spacing:3px}h1{margin:8px 0 22px}figure{margin:15px 0;position:relative;aspect-ratio:1.6;overflow:hidden;border-radius:12px}img{width:100%;position:absolute}#b{clip-path:inset(0 0 0 var(--cut))}i{pointer-events:none;position:absolute;left:var(--cut);background:white;width:2px;height:100%}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #ffcd66}button,b{background:#213643;color:white;padding:9px 16px;border-radius:7px;border:none;font:inherit}button{cursor:pointer;margin:0 5px 4px 0}button[aria-pressed=true]{background:#ffcd66;color:#102031}b{position:absolute;top:10px;left:10px;pointer-events:none}b+b{left:auto;right:10px}a{color:#ffcd66}p{color:#c8d7df}</style>
+<small>JIADING　/　3.3</small><h1>人物与校园 · 同机位对比</h1><nav></nav>
+<figure style="--cut:50%"><img id="a" alt="3.2"><img id="b" alt="3.3"><i></i><input type="range" aria-label="画面对比位置"><b>3.2</b><b>3.3</b></figure><p>左右拖动画面查看细节。两次运行中的人群和道具位置会有变化。</p><a href="../index.html">进入校园 ↗</a>
+<script>const nav=document.querySelector('nav')
+for(const [n,t] of ['正面','背面','步态','校园'].entries()){
+ const btn=document.createElement('button');btn.textContent=t;nav.append(btn)
+ btn.onclick=()=>{for(const item of nav.children)item.setAttribute('aria-pressed',item===btn);document.querySelector('#a').src='原版'+n+'.jpg';document.querySelector('#b').src='新版'+n+'.jpg'}
+}
+nav.firstChild.click();document.querySelector('input').oninput=e=>document.querySelector('figure').style.setProperty('--cut',e.target.value+'%')</script></html>

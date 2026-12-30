@@ -61,6 +61,8 @@ export function daylight(){
   sun.intensity=.22+day*(weather?.62:2.04)
   ambient.intensity=.37+1.34*day
   s.fog.color.set(0x26334f).lerp(new T.Color(weather?0x9fabba:0xdce8ec),day).lerp(gold,dusk*.44)
+  surface.skyTime.value=time
+  s.fog.density=.00255+(1-day)*.00115+(weather===2?.0068:weather===1?.0023:0)
   surface.night.value=1-day;surface.rain.value=weather===1?1:0
   const evening=1-T.MathUtils.smoothstep(day,.3,.85)
   pools.visible=evening>0;pools.material.opacity=.42*evening

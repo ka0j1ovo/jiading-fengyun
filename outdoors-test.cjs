@@ -3,6 +3,30 @@ const extra=`
 window.outdoors=()=>{
  const check=(a,b)=>{if(!a)throw Error(b)}
  reset();active=begun=true;time=2;room=-1
+ onkeydown({code:'KeyG'});for(let i=0;i<45;i++)control(1/90)
+ check(crouch>.95&&hero.hips.position.y<.68,'crouch')
+ onkeydown({code:'KeyG'});for(let i=0;i<45;i++)control(1/90)
+ check(crouch<.01,'stand')
+ let jump=null
+ for(let b of benches){
+  player.set(b.x+b.tz*1.12,0,b.z-b.tx*1.12);camYaw=Math.atan2(-b.tz,-b.tx)
+  if(!blocked(player.x,player.z,.31)&&(jump=benchAhead()))break
+ }
+ check(jump,'accessible bench')
+ const fake={root:{position:jump.end}}
+ check(!crossing(player,camYaw,benches,blocked,[fake]),'blocked landing')
+ jumpOrVault();check(vault,'vault start')
+ for(let i=0;i<28;i++)control(1/90)
+ check(player.y>1,'clear top')
+ for(let i=0;i<32;i++)control(1/90)
+ check(!vault&&player.distanceTo(jump.end)<.02,'landing')
+ const witness={id:1,p:{root:{position:pt(1,0)}}}
+ startle([witness],pt(0,0),6,0,null,()=>true);check(!witness.fearPoint,'wall')
+ startle([witness],pt(0,0),6,0,null,()=>false);check(crowdResponse(witness,.1).cower&&crowdResponse(witness,1).speed>0&&!crowdResponse(witness,10),'cower and escape')
+ life.energy=.5;simulation(.01);check(winded,'stamina')
+ for(let i=0;i<25;i++)simulation(.1)
+ check(!winded,'recover')
+ reset();life.energy=100
  const start=player.clone()
  keys={KeyD:true};onkeydown({code:'KeyU'});let energy=life.energy
  for(let i=0;i<36;i++)control(1/90)

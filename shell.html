@@ -65,14 +65,51 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #dialog{bottom:5%}
 #dialog small{color:#ffdc84}
 #phone .journal small{color:#9edbd3;letter-spacing:0;font-size:11px}
-.cockpit #toast{top:28%;font-size:17px}#quick{animation:leaveHelp 1s 9s both;pointer-events:none}@keyframes leaveHelp{from{opacity:1}to{opacity:0}} #zone{background:linear-gradient(90deg,#0a1e2b88,transparent);padding:6px 18px 6px 9px;border-radius:4px}</style>
+.cockpit #toast{top:28%;font-size:17px}#quick{animation:leaveHelp 1s 9s both;pointer-events:none}@keyframes leaveHelp{from{opacity:1}to{opacity:0}} #zone{background:linear-gradient(90deg,#0a1e2b88,transparent);padding:6px 18px 6px 9px;border-radius:4px}#controls{max-height:38vh;overflow-y:auto;scrollbar-width:thin}#tip,#toast{pointer-events:none}.pursuit{color:#ffcd88;font-size:13px;margin-top:5px}.pursuit progress{display:block;accent-color:#fa5540;height:8px;width:100%} #goal{width:max-content;max-width:min(38vw,320px);white-space:normal;overflow-wrap:anywhere;padding-right:22px} #goal .tracking{font-size:.92em}#wanted{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-align:center;--tone:#ffc54c;min-width:clamp(150px,21vw,256px);background:linear-gradient(105deg,#081728ed,#101d2cce);box-shadow:0 4px 22px #0004;border-radius:10px;overflow:hidden;padding:5px 12px 10px}
+#wanted div{display:flex;justify-content:space-evenly;font:clamp(24px,3vw,38px)/1.18 "Segoe UI Symbol",sans-serif}
+#wanted b{color:#52606b;font-weight:400}
+#wanted .lit{color:var(--tone);text-shadow:0 0 12px color-mix(in srgb,var(--tone) 55%,transparent)}
+#wanted span{font:bold 13px/1.6 "Microsoft YaHei";letter-spacing:2px}
+#wanted i{position:absolute;bottom:0;left:0;height:4px;width:100%;background:var(--tone);transform-origin:left}
+#wanted[data-state=danger]{--tone:#ff6659}
+#wanted[data-state=search]{--tone:#8bd2ff}
+#wanted[data-state=fade]{--tone:#60efc3}
+@media(max-width:780px){#wanted{top:8px;padding:3px 5px 6px;min-width:140px}#wanted span{font-size:11px;letter-spacing:0}#hud:has(#wanted:not([hidden])) #goal{top:88px}}
+
+#cash{--health:#52f1a7;width:clamp(192px,20vw,268px);padding:10px 14px 9px;background:linear-gradient(110deg,#071522ed,#102432bd);border-radius:9px;box-shadow:0 4px 18px #08131e30;font:600 13px/1.35 "Microsoft YaHei",sans-serif}
+#cash[data-risk=warn]{--health:#ffba42}
+#cash[data-risk=low]{--health:#ff585b;background:linear-gradient(105deg,#42151cf5,#27171ddd);outline:1px solid #ff65659c}
+.vitals,.stamina,.pockets{display:flex;align-items:center;justify-content:space-between}
+.vitals{color:var(--health);font-size:15px}
+#hpNum{font:900 26px/1.05 Arial}
+#hpNum:after{content:' / 100';font-size:12px;color:#c7d7de}
+#hpTrack{position:relative;background:#050f17;height:17px;margin:5px 0 8px;overflow:hidden;border-radius:3px;box-shadow:0 0 0 1px #ffffff29}
+#hpTrack i,#hpTrack b,#hpTrack:after{position:absolute;inset:0;content:"";transform-origin:left}
+#hpTrack i{background:#ff8b79;transition:transform .55s ease .32s}
+#hpTrack b{background:var(--health);transition:transform .1s}
+#hpTrack:after{background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#07152299 calc(10% - 2px) 10%)}
+.stamina{color:#b3deff;font-size:11px;gap:9px}
+#energyBar{flex:1;height:5px;border-radius:4px;background:linear-gradient(90deg,#68c4ff var(--energy),#081523 var(--energy))}
+.pockets{padding-top:7px;color:#e3edf5}
+#magazine{margin-top:5px;color:#ffd572;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){#cash[data-risk=low] #hpNum{animation:healthPulse .92s infinite alternate}@keyframes healthPulse{to{color:#fff;text-shadow:0 0 12px #ff524e}}}
+@media(max-height:580px),(max-width:720px){#cash{top:85px;left:14px;padding:5px 9px;width:165px;font-size:11px}#hpTrack{height:12px;margin:3px 0}#hpNum{font-size:21px}}
+#aim.confirmed{border-color:#ffce60}
+#aim.confirmed:after,#aim.confirmed:before{content:'';position:absolute;top:50%;left:50%;width:27px;height:2px;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(to right,#fff 25%,transparent 25% 75%,#fff 75%);filter:drop-shadow(0 1px 2px #181a20)}
+#aim.confirmed:after{transform:translate(-50%,-50%) rotate(-45deg)}
+</style>
 <canvas id="world"></canvas>
-<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><div id="cash"></div><div id="zone"><small id="time"></small><strong id="where"></strong></div><div id="goal"></div><section id="poi"><small>JIADING　 /　 校园导航</small><div id="filters"></div><div id="destinations"></div><div id="mapnote"></div></section><div id="quick">M 地图　P 手机　Esc 暂停　V 声音　H 界面</div><canvas id="radar" width="760" height="760"></canvas><div id="speed"></div><div id="tip"></div><div id="toast"></div><div id="hints"></div></div>
-<form id="dialog" hidden><small id="who"></small><p id="said"></p><div class="choices"><button type="button" id="deal"></button><button type="button" id="local"></button><button type="button" id="topic"></button></div><input id="say" maxlength="90" autocomplete="off" placeholder="问任务、专长、散步，或道歉…"><button>发送</button><button id="bye" type="button">离开</button></form><aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 2.3</small><div id="panel">
+<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><aside id="wanted" hidden><div></div><span></span><i></i></aside><div id="cash">
+<div class="vitals"><strong>✚　生命</strong><b id="hpNum"></b></div>
+<div id="hpTrack" role="meter" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+<div class="stamina">体力<i id="energyBar"></i></div>
+<div class="pockets"><span id="funds"></span><span id="equipped"></span></div>
+<div id="roamStatus" style="color:#ffcf70"></div><div id="magazine" hidden></div></div><div id="zone"><small id="time"></small><strong id="where"></strong></div><div id="goal"></div><section id="poi"><small>JIADING　 /　 校园导航</small><div id="filters"></div><div id="destinations"></div><div id="mapnote"></div></section><div id="quick">M 地图　P 手机　Esc 暂停　V 声音　H 界面</div><canvas id="radar" width="760" height="760"></canvas><div id="speed"></div><div id="tip"></div><div id="toast"></div><div id="hints"></div></div>
+<form id="dialog" hidden><small id="who"></small><p id="said"></p><div class="choices"><button type="button" id="deal"></button><button type="button" id="local"></button><button type="button" id="topic"></button></div><input id="say" maxlength="90" autocomplete="off" placeholder="问任务、专长、散步，或道歉…"><button>发送</button><button id="bye" type="button">离开</button></form><aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 3.3</small><div id="panel">
 <small>SHANGHAI　 /　 JIADING　 31° N</small>
 <h1>嘉定<em>风云</em></h1><div id="sub">上海大学 · 嘉定校区　/　自由漫游</div>
 <div id="buttons"><button id="start">进入校园<b>↗</b></button><button id="load" hidden>读取存档<b>↗</b></button><button id="help">操作与设置<b>＋</b></button><button id="restart" hidden>返回田径场<b>↻</b></button></div>
-<div id="controls" hidden>WASD 移动　Shift 跑步　空格跳跃 / 手刹<br>鼠标转向　F 上下车　C 一 / 三人称<br>M 地图标记　G 环场计时　R 非通缉时归位<br>N 鸣笛　L 自动 / 开灯 / 关灯<br>Esc 暂停　P 手机　E 进出室内<br>B 拾取 / 回收 / 室内互动 / 驾车时按住后视<br>O 轻步　I 劝解　U 闪避<br>K 摄影打卡　T 聊天　J 送礼　Y 约会　Q 吃饭团<br>左键攻击　1–3 装备　Z 恶作剧<br>X 翘头　飞行椅空格升 Shift 降　V 声音开关　H 隐藏界面<label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>音效音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option></select></label></div></div>
+<div id="controls" hidden><label><input type="checkbox" id="autoFull" checked> 开始时进入全屏</label>Esc / Tab 返回或暂停，长按 Esc 退出全屏<br>Shift+L 手电筒　反引号 自动步行<br>驾车 O 定速　逗号 / 句号 转向灯　斜杠 双闪<br>WASD 移动　Shift 跑步　空格跳跃 / 翻越 / 手刹<br>鼠标转向　F 上下车　C 一 / 三人称<br>M 地图标记　G 蹲行 / 环场计时　R 非通缉时归位<br>N 鸣笛　L 自动 / 开灯 / 关灯<br>Esc 暂停　P 手机　E 进出室内<br>B 拾取 / 回收 / 室内互动 / 驾车时按住后视<br>右键聚焦　L 换肩　N 坐下<br>O 轻步　I 劝解　U 闪避<br>K 摄影打卡　T 聊天　J 送礼　Y 约会　Q 吃饭团<br>左键攻击　1–4 装备　0 徒手　R 换弹　Z 恶作剧<br>X 翘头　飞行椅空格升 Shift 降　V 声音开关　H 隐藏界面<label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>总音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>校园环境<input id="ambientVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>载具与警笛<input id="trafficVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>动作与交互<input id="actionVol" type="range" min="0" max="1" step=".05" value="1"></label><label>辅助提示<select id="hintMode"><option value="auto">按需显示</option><option value="always">常驻</option><option value="never">仅关键操作</option></select></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option><option value="cinema">影院 · AO + 泛光</option></select></label></div></div>
 <div id="credits">非官方校园游戏　 ·　 地图参考 <a href="https://shumap.gicp.fun/#jd" target="_blank">上大拾光</a>　 ·　 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a></div></div>
 <script>/*bundle*/</script></html>
 

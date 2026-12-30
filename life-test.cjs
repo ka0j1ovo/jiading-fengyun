@@ -2,9 +2,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),pw=require('pla
 const {service,progressOf,damageAt}=require('./campus-life.js')
 assert.deepEqual([4,5,10,20,-20,26,38].map(damageAt),[0,0,2,5,5,7,11])
 let life={photos:[0,2],bag:['废书','旧瓶'],drift:205,visited:[0,2,3],escapes:1,evil:12},car={damage:41}
-assert.equal(progressOf(life).level,1)
-life.visited.push(1,4)
 assert.equal(progressOf(life).level,2)
+life.visited.push(1,4)
+assert.equal(progressOf(life).level,4)
 for(let [id,delta] of [[1,-5],[2,18],[2,0],[3,40],[3,0],[4,0],[4,0],[5,30],[5,0]])assert.equal(service(id,life,car,120,0).delta,delta)
 assert.deepEqual(life.bag,['旧瓶','猫粮'])
 assert.equal(car.damage,6)
@@ -19,7 +19,7 @@ window.regress=()=>{
   hud();check(!$('hints').textContent.includes('车辆归位'),'hints')
  }
  heat=0;onkeydown({code:'KeyR'});check(riding.root.position.z===32&&!riding.speed,'free warp')
- reset();life.visited=[1,2,3];life.escapes=1;life.rumor=false;check(unlock()===1,'public challenge')
+ reset();life.visited=[1,2,3];life.escapes=1;life.rumor=false;check(unlock()===2,'public challenge')
  for(let o of staff){
   player.copy(o.p.root.position);openTalk();check(conversation===o,'talk '+o.name)
   $('local').click();check($('said').textContent,'local');$('topic').click();check($('said').textContent.includes('阶段 3/5'),'stage')
@@ -46,6 +46,5 @@ window.regress=()=>{
  await p.click('#bye');assert.deepEqual(errors,[]);console.log('warp, NPCs, challenges, old save OK')
  }finally{await b.close()}
 })()
-
 
 

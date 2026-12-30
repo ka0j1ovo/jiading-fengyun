@@ -2,7 +2,7 @@ import {instruments} from './instruments.js'
 import {T,s,c,data} from './campus.js'
 import parts from './street.json'
 import {block,group} from './actors.js'
-export const furniture=[]
+export const furniture=[],benches=[]
 export function district(paved,blocked){
  const transforms=[]
  for(let road of data.roads.slice(0,20)){
@@ -15,7 +15,7 @@ export function district(paved,blocked){
     let X=x+j*dx-side*dz*(w/2+1.3),Z=z+j*dz+side*dx*(w/2+1.3)
     if(paved(X,Z)||blocked(X,Z,1.9))continue
     const pivot=new T.Object3D();pivot.position.set(X,.025,Z);pivot.rotation.y=Math.atan2(-dz*side,dx*side);pivot.updateMatrix()
-    transforms.push(pivot.matrix)
+    transforms.push(pivot.matrix);benches.push({x:X,z:Z,tx:dx*side,tz:dz*side})
     for(let u of [-.6,0,.6,1.44])furniture.push([X+u*dx*side,Z+u*dz*side])
    }
   }

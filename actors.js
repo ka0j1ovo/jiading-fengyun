@@ -1,3 +1,5 @@
+import {tailor,faceAndCoat,limbs} from './tailor.js'
+import {looseLimbs,recover} from './articulation.js'
 import {T,s,V,pi} from './campus.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -10,16 +12,37 @@ function block(parent,x,y,z,w,h,d,col,edge=.02){
 }
 function group(parent,x=0,y=0,z=0){let o=new T.Group();parent.add(o);o.position.set(x,y,z);return o}
 const black=0x18202c,white=0xf8f3e5,glass=0x2c495c
+const portraits=new Map()
+function classmate(body,jacket,skin){
+ const variant=(jacket>>>3)%4
+ if(!portraits.has(variant)){
+  const parent=new T.Group(),t=tailor(),dark=[0x271e22,0x3f2e27,0x21212c,0x543328][variant]
+  t.cut(parent,[[1.486,.058,.078,-.039],[1.524,.108,.12,-.026],[1.601,.145,.144,-.012],[1.68,.143,.15],[1.745,.115,.117],[1.77,.071,.082]],skin)
+  t.oval(parent,0,1.71,.044,.157,.115,.145,dark)
+  t.oval(parent,0,1.77,-.038,.158,.063,.129,dark)
+  t.oval(parent,0,1.597,-.16,.018,.018,.016,0xcd8557)
+  for(let d of [-1,1]){
+   t.oval(parent,d*.061,1.636,-.145,.016,.021,.011,black)
+   t.oval(parent,d*.061-.004,1.641,-.156,.004,.005,.004,white)
+   t.oval(parent,d*.143,1.604,0,.021,.033,.029,skin)
+   t.oval(parent,d*.132,1.675,-.06,.024,.055,.047,dark,d*.11)
+   t.cord(parent,[[.034*d,1.665,-.147],[.06*d,1.672,-.14],[.089*d,1.663,-.12]],.006,dark)
+  }
+  if(variant===1)t.oval(parent,0,1.621,.115,.164,.188,.087,dark)
+  if(variant===2)t.oval(parent,0,1.714,.175,.076,.082,.091,dark)
+  for(let j=-2;j<=2;j++)t.oval(parent,j*.045,1.739-.012*Math.sin(j+variant),-.123+j*j*.006,.052,.047,.044,dark,.5)
+  t.build();portraits.set(variant,parent)
+ }
+ body.add(portraits.get(variant).clone())
+}
 export function person(jacket,pants,player=false){
- const root=group(s),body=group(root),arms=[],legs=[],skin=0xd79166
+ const root=group(s),body=link(root,0,0,0),chains=[],arms=[],legs=[],skin=0xd79166
  block(body,0,1.15,0,.47,.61,.285,jacket,.095)
  block(body,0,1.23,.164,.345,.38,.16,0x35405a,.069)
  block(body,0,1.17,.248,.281,.128,.045,0x455876)
  block(body,0,1.16,-.14,.023,.55,.015,white)
  block(body,0,1.47,0,.15,.17,.15,skin)
- block(body,0,1.645,-.01,.31,.35,.3,skin,.09)
- block(body,0,1.765,.018,.34,.19,.34,black,.08)
- block(body,0,1.662,.103,.32,.16,.16,black)
+ classmate(body,jacket,skin)
  if(player){
   block(body,0,1.835,.005,.355,.132,.356,0xffba34,.065)
   block(body,0,1.794,-.18,.33,.037,.19,0xffba34)
@@ -29,29 +52,20 @@ export function person(jacket,pants,player=false){
  }
  for(let d of [-1,1]){
   block(body,d*.148,1.24,-.13,.038,.386,.056,0x35405a)
-  block(body,d*.073,1.648,-.161,.029,.036,.015,black)
-  let arm=group(body,d*.294,1.356,0);arms.push(arm)
-  block(arm,0,-.223,0,.154,.567,.18,jacket,.07)
-  block(arm,0,-.537,0,.128,.157,.137,skin,.05)
+
+  let arm=link(body,d*.294,1.356,0),elbow=link(arm,0,-.286,0);arms.push(arm);chains.push({upper:arm,lower:elbow,length:.286})
+  block(arm,0,-.123,0,.154,.354,.18,jacket,.07);block(elbow,0,-.11,0,.145,.314,.16,jacket,.06)
+  block(elbow,0,-.251,0,.128,.157,.137,skin,.05)
   if(player)block(arm,0,-.163,0,.16,.052,.184,white)
-  let leg=group(body,d*.121,.922,0);legs.push(leg)
-  block(leg,0,-.391,0,.204,.821,.221,pants,.055)
-  block(leg,0,-.837,-.042,.212,.158,.328,white,.05)
-  block(leg,0,-.866,-.022,.217,.035,.29,black)
+  let leg=link(body,d*.121,.922,0),knee=link(leg,0,-.413,0);legs.push(leg);chains.push({upper:leg,lower:knee,length:.413})
+  block(leg,0,-.19,0,.204,.461,.221,pants,.055);block(knee,0,-.187,0,.197,.445,.21,pants,.055)
+  block(knee,0,-.424,-.042,.212,.158,.328,white,.05)
+  block(knee,0,-.453,-.022,.217,.035,.29,black)
  }
- let prop,job,mouth
- function face(){
-  if(mouth)return
-  mouth=block(body,0,1.538,-.152,.062,.012,.015,0x763729)
-  block(body,0,1.593,-.162,.032,.032,.026,0xc8805c)
-  for(let d of [-1,1]){
-   block(body,d*.073,1.681,-.16,.053,.008,.012,black).rotation.z=.09*d
-   block(body,d*.154,1.61,0,.035,.067,.059,skin)
-   block(body,d*.07,1.656,-.17,.009,.009,.008,white)
-  }
- }
- return {root,gear(role){
-  job=role;face()
+ let prop,job
+ const mouth=block(body,0,1.55,-.15,.048,.009,.011,0x763729)
+ return {root,arms,chains,gear(role){
+  job=role
   if(job===1||job===5){
    const color=job===1?0xfcca44:0x346fe0
    block(body,0,1.815,0,.364,.139,.359,color,.064)
@@ -83,8 +97,19 @@ export function person(jacket,pants,player=false){
    block(prop,0,0,0,.32,.048,.245,role===5?black:0x2d7789)
    block(prop,0,.035,0,.298,.024,.224,white)
   }
+ },tumble(t,k,dt,impulse){
+  if(dt){body.position.y=0;looseLimbs(chains,dt,k,impulse||new V());return}
+  body.position.y=0
+  for(let i=0;i<2;i++){
+   const sign=i?1:-1,decay=Math.exp(-3.6*t)
+   arms[i].rotation.x=k*(.6+sign*.55+decay*1.45*Math.sin(t*12+sign))
+   legs[i].rotation.x=k*(sign*.38+decay*.75*Math.cos(t*9+i))
+  }
+ },cower(k){
+  body.position.y=-.39*k
+  legs.forEach((l,i)=>{l.rotation.x=.83*k;arms[i].rotation.x=2.48*k})
  },shelter(){arms[1].rotation.x=1.35;arms[1].rotation.z=-.18},speak(t){
-  face();body.position.y=.008*Math.sin(t*3)
+  body.position.y=.008*Math.sin(t*3)
   mouth.scale.y=1+Math.max(0,Math.sin(t*12))*.95
   arms[1].rotation.x=.36+.28*Math.sin(t*2)
  },work(t,working){
@@ -96,8 +121,9 @@ export function person(jacket,pants,player=false){
   arms.forEach((a,i)=>{a.rotation.x=job===3?1.97:job===1?.96:1.33+Math.sin(t*3+i)*.077})
   if(job===4)body.position.y=-.055*(1+Math.sin(t*1.6))
  },pose(t,amount,jump=false,wave=false){
+  if(chains[0].points)recover(chains)
   if(mouth)mouth.scale.y=1;body.position.y=Math.abs(Math.sin(t))*.047*amount
-  legs.forEach((l,i)=>{l.rotation.x=(i?1:-1)*(jump?.56:Math.sin(t)*amount*.74);arms[i].rotation.x=wave&&i?1.15+.24*Math.sin(t*.55):-l.rotation.x*.84})
+  legs.forEach((l,i)=>{l.rotation.x=(i?1:-1)*(jump?.56:Math.sin(t)*amount*.74);chains[2*i+1].lower.rotation.x=-.61*amount*Math.max(0,(i?1:-1)*Math.cos(t));chains[2*i].lower.rotation.x=.12+amount*.47;arms[i].rotation.x=wave&&i?1.15+.24*Math.sin(t*.55):-l.rotation.x*.84})
  }}
 }
 export function car(x,z,yaw,paint,name,traffic=false){
@@ -159,57 +185,60 @@ function tube(parent,a,b,radius,color){
 }
 export function student(){
  const root=group(s),hips=link(root,0,.94,0),chest=link(hips,0,.07,0),head=link(chest,0,.46,0)
- const jacket=0x10625f,skin=0xcb8865,pants=0x253146,cap=0xffb323
- const coat=block(chest,0,.185,0,.449,.50,.285,jacket,.134)
- for(let mesh of chest.children)if(mesh.material?.color.getHex()===jacket){mesh.material=mesh.material.clone();mesh.userData.coat=true}
- block(chest,0,.083,0,.421,.30,.268,jacket,.093)
- block(chest,0,.382,.07,.405,.175,.29,jacket,.084)
- block(chest,0,.211,.193,.352,.438,.19,0x192a37,.08)
- block(chest,0,.141,.284,.296,.194,.08,0x384a53,.04)
- block(chest,0,.292,.292,.152,.042,.021,cap)
- block(head,0,0,0,.132,.176,.132,skin,.063)
- block(head,0,.157,-.018,.247,.288,.251,skin,.12)
- block(head,0,.234,.024,.264,.211,.242,0x251f24,.1)
- block(head,0,.285,0,.291,.151,.303,cap,.074)
- block(head,0,.259,-.14,.286,.027,.179,cap)
- block(head,0,.262,.149,.116,.037,.019,black)
- block(head,0,.129,-.142,.033,.04,.034,skin)
+ const cut=tailor(),eyes=link(head,0,.15,0),pack=link(chest,0,0,0)
+ faceAndCoat(cut,head,chest,eyes,pack)
  const joints=[]
- for(let d of [-1,1]){
-  block(head,d*.122,.146,0,.038,.064,.048,skin)
-  block(head,d*.053,.157,-.14,.024,.019,.015,black)
-  block(chest,d*.151,.24,-.115,.041,.368,.075,black)
-  const arm=link(chest,d*.239,.352,0),elbow=link(arm,0,-.306,0)
-  block(arm,0,-.127,0,.139,.356,.166,jacket,.067)
-  block(arm,0,-.134,0,.146,.04,.17,white)
-  block(elbow,0,-.117,0,.125,.301,.137,jacket,.061)
-  block(elbow,0,-.244,0,.125,.054,.13,black)
-  block(elbow,0,-.322,0,.102,.133,.11,skin,.047)
-  let thigh=link(hips,d*.102,0,0),knee=link(thigh,0,-.43,0),ankle=link(knee,0,-.402,0)
-  block(thigh,0,-.171,0,.194,.55,.228,pants,.092)
-  block(knee,0,-.171,0,.159,.461,.178,pants,.076)
-  block(ankle,0,-.028,-.052,.166,.134,.291,white,.05)
-  block(ankle,0,-.081,-.052,.173,.045,.302,0x152531)
-  joints.push({arm,elbow,thigh,knee,ankle,d})
+ for(const d of [-1,1]){
+  const arm=link(chest,d*.241,.35,0),elbow=link(arm,0,-.306,0),wrist=link(elbow,0,-.322,0)
+  const thigh=link(hips,d*.102,0,0),knee=link(thigh,0,-.43,0),ankle=link(knee,0,-.402,0)
+  const joint={arm,elbow,wrist,thigh,knee,ankle,d}
+  limbs(cut,joint);joints.push(joint)
  }
- return {root,joints,chest,hips,pose(t,amount,jump=false,seat=false,time=0,land=0){
-  hips.position.y=seat?.925:.925-.035*amount+.027*Math.abs(Math.sin(t))*amount+.005*Math.sin(time*3)-land*.6
-  chest.rotation.x=seat?-.26:-.14*amount-land
+ cut.build()
+ const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b)});root.updateMatrixWorld(true)
+ return {root,joints,chest,hips,head,pack,skeleton:new T.Skeleton(bones),pose(t,amount,jump=false,seat=false,time=0,land=0,crouch=0,ahead=1,across=0,air=jump?1:0,vertical=0){
+  const gait=seat?0:amount*(1-air),breath=Math.sin(time*2.75)*(1-amount)
+  eyes.scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.71)),150)
+  head.rotation.y=-gait*Math.sin(t)*.063+.095*Math.sin(time*.91)*(1-amount)
+  head.rotation.z=across*gait*.074
+  hips.rotation.y=-gait*Math.sin(t)*.092
+  hips.position.x=.022*gait*Math.cos(t)
+  pack.rotation.x=.04*gait*Math.cos(t*2+.48)+land*.7
+  pack.rotation.z=.046*gait*Math.sin(t+.38)
+  pack.position.y=.018*gait*Math.sin(2*t-.54)+.003*breath
+  hips.position.y=seat?.925:.925-.035*amount+.027*Math.abs(Math.sin(t))*amount+.005*Math.sin(time*3)-land*.6-.29*crouch
+  chest.rotation.z=-across*amount*.105
+  chest.rotation.x=seat?-.26:-.19*amount+.018*breath-land-.43*crouch
   head.rotation.x=-chest.rotation.x*.65
-  chest.rotation.y=seat?0:Math.sin(t)*amount*.105
+  chest.rotation.y=seat?0:Math.sin(t)*gait*.21
   for(const {arm,elbow,thigh,knee,ankle,d} of joints){
+   arm.rotation.y=0
    let swing=d*Math.sin(t),fold=Math.max(0,d*Math.cos(t))
-   arm.rotation.z=d*.088;arm.rotation.x=seat?.83:jump?.78:-swing*amount*.61
-   elbow.rotation.x=seat?.45:.16+amount*.59
+   arm.rotation.z=d*(.11+.12*crouch+.016*breath);arm.rotation.x=seat?.83:-swing*amount*.61*ahead
+   elbow.rotation.x=seat?.45:.17+amount*.74+gait*.17*swing
    thigh.rotation.x=seat?1.06+d*Math.cos(t)*amount*.34:jump?.88+d*.36:(swing*.68+.19)*amount
    knee.rotation.x=seat?-1.38:jump?-1.08:-fold*amount*.95
    ankle.rotation.x=-(knee.rotation.x+thigh.rotation.x)*.48
-   if(!seat&&!jump){
-    const lift=Math.max(0,d*Math.cos(t)),reach=.33*amount*swing
-    const down=hips.position.y-.105-lift*amount*.21
+   thigh.rotation.z=ankle.rotation.z=0
+   if(!seat){
+    const lift=Math.max(0,d*Math.cos(t)),reach=.33*amount*swing*ahead
+    const sideways=.225*amount*across*swing
+    const drop=hips.position.y-.105-lift*amount*.21
+    const down=Math.hypot(drop,sideways)
+    thigh.rotation.z=Math.atan2(sideways,drop)*(1-air)
+    ankle.rotation.z=-thigh.rotation.z
     const bend=Math.acos(T.MathUtils.clamp((down*down+reach*reach-.43**2-.402**2)/(2*.43*.402),-.999,.999))
     thigh.rotation.x=Math.atan2(reach,down)+Math.atan2(.402*Math.sin(bend),.43+.402*Math.cos(bend))
     knee.rotation.x=-bend;ankle.rotation.x=bend-thigh.rotation.x-.32*lift*amount
+    if(air>0){
+     const rise=T.MathUtils.clamp(vertical/7,-1,1)
+     const mix=(a,b)=>a+(b-a)*air
+     thigh.rotation.x=mix(thigh.rotation.x,.67+.46*rise+d*(.36+.18*rise))
+     knee.rotation.x=mix(knee.rotation.x,-.95-.52*rise)
+     ankle.rotation.x=mix(ankle.rotation.x,-.16+.12*d)
+     arm.rotation.x=mix(-swing*amount*.61,.33-d*.54*rise)
+     arm.rotation.z+=d*air*(.46-.25*rise)
+    }
    }
   }
  }}
