@@ -16,7 +16,7 @@ export function guidance(state){
   ramps.forEach((p,i)=>add(p,3,'跃',i?'西侧跳台':'东侧跳台','驾车加速冲过跳台'))
   shots.forEach(([name,x,z],i)=>add(pt(x,z),3,life.photos.includes(i)?'✓':'拍',name+' · 摄影','步行到附近按 K 拍照',life.photos.includes(i)?'#9eb5b6':colors[3]))
   for(const o of state.staff){if(o.dead)continue;const [title,icon,label]=state.jobs[o.role];add(o.p.root.position,4,icon,o.name+' · '+title,'E '+label)}
-  for(let o of fleet)if(o!==state.get().riding)add(o.root.position,2,o===own?'我':o.air?'飞':o.bus?'巴':o.bike?'骑':'车',o.name,o===own?'E 上车 · P 改装':'E 上车',o===own?'#ff595d':o.air?'#c095ff':colors[2])
+  for(let o of fleet)if(o!==state.get().riding)add(o.root.position,2,o===own?'我':o.air?'飞':o.bus?'巴':o.bike?'骑':'车',o.name,o===own?'F 上车 · P 改装':'F 上车',o===own?'#ff595d':o.air?'#c095ff':colors[2])
   for(let o of catList)if(!o.dead)add(o.root.position,4,'猫',o.name+' · '+o.mood,'E 喂猫粮或饭团')
   for(let o of cops)if(o.v.root.visible)add((o.out?o.p:o.v).root.position,4,'警','巡逻队','注意追捕距离','#ff784b')
   for(let o of loot)if(o.ready<=state.get().time)add(o.root.position,5,'拾',o.name,'E 拾取')
@@ -102,30 +102,28 @@ export function guidance(state){
   if(atlas){$('hints').textContent='';return}
   let main=[],extra=[]
   const add=(k,v,secondary=false)=>(secondary?extra:main).push('<kbd>'+k+'</kbd> '+v)
-  if(!riding&&room<0){const t=state.focusTarget();if(t)add('E',t.label)}
+  if(!riding&&room<0){const t=state.focusTarget();if(t)add(t.key||'E',t.label)}
   if(state.get().focused){
-   add('K','自由随拍');if(!firstView)add('L','切换左右肩');if(state.get().seat)add('E','起身')
+   add('K','自由随拍');if(state.get().seat)add('E','起身')
   }else if(state.get().seat){
    add('E','起身');add('右键','聚焦随拍',true);add('C','切换视角',true)
   }else if(room>=0){add('B',doors[room].action);add('E','离开');add('WASD','室内走动',true)}
   else if(riding){
    const fast=Math.abs(riding.speed)>3||p.y>2
-   add('E',fast?'跳车 · 可能受伤':'下车')
+   add('F',fast?'跳车 · 可能受伤':'下车')
    if(riding.air){add('空格','上升');add('Shift','下降')}
    else if(riding.bike)add('X','翘头')
    else add('空格',combo?'漂移 +'+Math.floor(combo):'手刹漂移')
    add('G',race>=0?'取消计时':'环场计时',true)
    if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
    if(riding.damage>0)add('P','维修',true)
-   add('B','按住后视',true);if(!riding.air){add('N','鸣笛',true);if(state.get().weather||state.get().night>.3)add('L','车灯',true)}add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
+   add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
    
-   const {crouching,vault,winded}=state.get()
+   const {vault,winded}=state.get()
    
    if(vault)add('空格','翻越中')
    else if(state.benchAhead())add('空格','翻越长椅')
-   if(state.get().night>.3)add('F','手电筒',true)
-   if(crouching)add('G','站起')
    if(winded)add('Shift','体力恢复中',true)
    const bird=state.birdView()
    if(bird&&!bird.night){
@@ -134,12 +132,10 @@ export function guidance(state){
     else add('O',bird.site.flight?'等待落地 · 退出轻步':'轻步中 · 对准鸟群')
    }else if(state.get().quiet)add('O','恢复步行')
    if(shots.some(([,x,z])=>dist(p,pt(x,z))<7))add('K','拍照打卡')
-   if(weapon){add('右键','聚焦',true);if(!firstView)add('L','切换肩侧',true)}
+   if(weapon){add('右键','聚焦',true)}
    if(heat||weapon)add('左键','攻击',true)
-   if(heat||weapon)add('U','方向闪避',true)
-   if(unlock())add('1–5','快捷栏 · 0 徒手',true);if(weapon)add('R','换弹',true)
-   if(life.bag.some(n=>['香蕉皮','弹簧垫','水气球','烟雾球'].includes(n)))add('Z','蓄力投掷',true)
-   if(!extra.length){add('WASD','走动',true);add('Shift','切换跑步',true);add('空格','跳',true);add('C','视角',true);if(!crouching)add('G','蹲行',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
+   if(unlock())add('1–5','快捷栏 · 再按收起',true);if(weapon)add('R','换弹',true)
+   if(!extra.length){add('WASD','走动',true);add('Shift','切换跑步',true);add('空格','跳',true);add('C','视角',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
   }
   if(riding)extra.unshift(...main.splice(1))
   if(main.length>3){const page=Math.floor(time/4)%Math.ceil(main.length/3);main=main.slice(page*3,page*3+3)}
@@ -147,7 +143,7 @@ export function guidance(state){
   if($('tip').innerHTML!==primary)$('tip').innerHTML=primary
   let all=[...extra];if(all.length<=2)all.push('<kbd>M</kbd> 地图','<kbd>P</kbd> 手机')
   if(all.length>4){const from=Math.floor(time/4)%Math.ceil(all.length/4)*4;all=all.slice(from,from+4)}
-  const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().crouching,!!state.get().winded,!!talker()].join('/')
+  const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().winded,!!talker()].join('/')
   if(lastMode!==mode){lastMode=mode;expires=performance.now()+9200}
   const pref=$('hintMode').value
   const show=pref==='always'||(pref==='auto'&&(main.length>0||performance.now()<expires||room>=0||heat||state.get().focused))

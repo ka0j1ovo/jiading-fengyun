@@ -83,11 +83,9 @@ window.checkGame=async()=>{
  frames.push('section collapse, rig, recovery, memory, dent OK')
  reset();active=begun=true
  const key=(code,shiftKey=false)=>onkeydown({code,shiftKey,preventDefault(){}})
- key('KeyF');check(outing.label().includes('手电'),'light')
- key('Backquote');check(outing.input(null,0,0,0)===1,'auto')
- key('KeyS');check(!outing.input(null,0,0,0),'auto cancel');keys={}
+ key('Backquote');check(!outing.input(null,0,0,0),'no auto walk')
  enter(own);own.speed=9;key('KeyO');key('Slash')
- check(outing.label().includes('定速')&&outing.label().includes('双闪'),'signals')
+ check(outing.label().includes('定速')&&!outing.label().includes('双闪'),'signals')
  outing.input(own,0,0,1);check(!outing.label().includes('定速'),'brake')
  own.speed=-1;const savePos=own.root.position.clone()
  own.root.position.set(900,0,900);outing.lights(c,own,time,.1,()=>{},true);check(outing.label().includes('后方'),'reverse')

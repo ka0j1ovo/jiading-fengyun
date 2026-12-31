@@ -24,7 +24,7 @@ window.checkGear=async()=>{
   attackCD=0;strike();check(ammo[i]===0,'cooldown')
   gunStep(4);check(ammo[i]===capacity[i]&&!reload,'refill')
  }
- onkeydown({code:'Digit0'});check(weapon===0,'unarmed')
+ onkeydown({code:'Digit4'});check(weapon===0,'unarmed')
  reset();return 'models, audio, patrol theft, public vehicles, airwatch, task unlocks, reload OK'
 }
 window.previewGear=()=>{life.hp=21;hurtAt=time;first=true;weapon=3;frame(performance.now());hud()}

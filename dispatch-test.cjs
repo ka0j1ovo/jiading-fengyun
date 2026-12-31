@@ -34,12 +34,8 @@ window.checkDispatch=()=>{
  for(let i=0;i<42;i++)chaos.update(.1,time,[a,b])
  ok(a.wreck&&b.wreck,'chain reaction')
  chaos.reset();a.root.position.copy(oldA);b.root.position.copy(oldB)
- chaos.begin();chaos.toss(.3,player,0,.23,[]);chaos.release(player,0,.23,'烟雾球')
- ok(chaos.balls.length===1,'thrown')
- for(let j=0;j<18;j++)chaos.toss(.1,player,0,.23,[])
- ok(!chaos.balls.length&&chaos.smokeBetween(player,player.clone().add(new V(0,0,-24))),'smoke')
  reset();life.hp=100;crime(5);wanted(.035);frame(performance.now());hud()
- return 'visibility, collision, gates, report, live, lethal, chain, smoke OK'
+ return 'visibility, collision, gates, report, live, lethal, chain OK'
 }
 window.blastScene=()=>{
  first=false;camYaw=0;pitch=.19;fleet[1].root.position.set(129,0,21);fleet[1].root.visible=true;fleet[1].damage=100

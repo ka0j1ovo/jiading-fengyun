@@ -18,14 +18,11 @@ window.checkCar=()=>{
  reset();begun=active=true;enter()
  const start=pos().clone()
  resident.p.root.position.set(start.x,0,start.z-7)
- honk();if(!resident.dodge)throw Error('no yield')
  first=true;weather=1;camera(.016);beams()
  if(!headlights.intensity||!document.body.classList.contains('cockpit'))throw Error('headlights')
  const axis=c.getWorldDirection(new V())
  keys.KeyB=true;camera(.016)
- if(c.getWorldDirection(new V()).dot(axis)>-.87||document.body.classList.contains('cockpit'))throw Error('rear')
- keys.KeyB=false;camera(.016)
- if(c.getWorldDirection(new V()).dot(axis)<.99||dist(start,pos())>.001)throw Error('restore')
+ if(c.getWorldDirection(new V()).dot(axis)<.99)throw Error('unexpected rear view')
  return true
 }`
 ;(async()=>{
@@ -38,11 +35,12 @@ try{
  await p.setContent(fs.readFileSync('shell.html','utf8').replace('/*bundle*/',()=>js.replace(/<\/script/ig,'<\\/script')))
  assert(await p.evaluate(()=>window.checkCar()))
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
- await p.click('#start');await p.keyboard.press('e');await p.waitForSelector('#speed strong')
+ await p.click('#start');await p.keyboard.press('f');await p.waitForSelector('#speed strong')
  await p.waitForTimeout(900);await p.keyboard.press('c');await p.waitForSelector('body.cockpit')
  await p.keyboard.press('p');await p.click('[data-do=weather]');await p.keyboard.press('p')
  await p.waitForTimeout(1200);await p.screenshot({path:'预览/雨天驾驶.jpg'})
- await p.keyboard.down('b');await p.waitForSelector('body:not(.cockpit)');await p.keyboard.up('b');await p.waitForSelector('body.cockpit')
- assert.deepEqual(errors,[]);console.log('mirror, B rear, lights, horn, rain OK')
+ await p.keyboard.press('b');assert(await p.locator('body.cockpit').count())
+ await p.keyboard.press('f');await p.waitForSelector('body:not(.cockpit)')
+ assert.deepEqual(errors,[]);console.log('F enter/exit, automatic lights, rain OK')
 }finally{await b.close()}
 })()

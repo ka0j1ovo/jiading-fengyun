@@ -18,6 +18,10 @@ export function validate(a){
  if(a.fishing&&!num(a.fishing.t)||a.chase&&!object(a.chase))reject()
  if(a.cats&&(!Array.isArray(a.cats)||!a.cats.every(v=>vec(v,4))))reject()
  if(a.loot&&(!Array.isArray(a.loot)||!a.loot.every(num)))reject()
+ const retired=new Set(['香蕉皮','弹簧垫','烟雾球','水气球'])
+ for(const key of ['bag','locker'])if(l[key])l[key]=l[key].filter(n=>!retired.has(n))
+ if(Array.isArray(l.pockets))l.pockets=l.pockets.map(v=>Array.isArray(v)&&retired.has(v[0])?null:v)
+ delete l.tossItem
  if(!l.bag.every(n=>typeof n==='string'&&Object.hasOwn(items,n))||Object.keys(items).reduce((total,n)=>total+Math.ceil(l.bag.filter(v=>v===n).length/9),0)>10)reject()
  if(l.pockets&&(!Array.isArray(l.pockets)||l.pockets.length!==10||!l.pockets.every(v=>v===null||Array.isArray(v)&&Object.hasOwn(items,v[0])&&index(v[1]-1,9))))reject()
  if(a.fallen&&(!Array.isArray(a.fallen)||a.fallen.length>15000||!a.fallen.every(v=>vec(v,3))))reject()

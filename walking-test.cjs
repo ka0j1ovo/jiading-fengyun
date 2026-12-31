@@ -34,10 +34,10 @@ try{
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
  await p.click('#start');await p.mouse.move(542,365);await p.mouse.wheel(0,-110)
  await p.mouse.down({button:'right'});assert.match(await p.innerText('#tip'),/自由随拍/)
- await p.keyboard.press('l');await p.waitForTimeout(600);await p.screenshot({path:'预览/聚焦.jpg'})
+ await p.waitForTimeout(600);await p.screenshot({path:'预览/聚焦.jpg'})
  const shot=p.waitForEvent('download');await p.keyboard.press('k')
  assert.match((await shot).suggestedFilename(),/随拍/)
  await p.mouse.up({button:'right'});await p.waitForFunction(()=>!document.querySelector('#tip').innerText.includes('随拍'))
- assert.deepEqual(errors,[]);console.log('seat, energy, stand, focus, swap, photo, release OK')
+ assert.deepEqual(errors,[]);console.log('seat, energy, stand, focus, photo, release OK')
 }finally{await b.close()}
 })()
