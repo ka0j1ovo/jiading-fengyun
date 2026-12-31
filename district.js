@@ -1,10 +1,12 @@
+import {doors} from './places.js'
 import {instruments} from './instruments.js'
 import {T,s,c,data} from './campus.js'
+import {prop,attach} from './movables.js'
 import parts from './street.json'
 import {block,group} from './actors.js'
-export const furniture=[],benches=[]
+export const furniture=[],benches=[],sites=[]
 export function district(paved,blocked){
- const transforms=[]
+ const transforms=[[],[]],bodies=[[],[]]
  for(let road of data.roads.slice(0,20)){
   const list=road.g[0],w=parseFloat(road.t.width)||4
   if(w<5)continue
@@ -13,21 +15,40 @@ export function district(paved,blocked){
    for(let j=18;j<len-6;j+=47){
     const side=j%2?1:-1,dx=(a-x)/len,dz=(b-z)/len
     let X=x+j*dx-side*dz*(w/2+1.3),Z=z+j*dz+side*dx*(w/2+1.3)
-    if(paved(X,Z)||blocked(X,Z,1.9))continue
+    if(paved(X,Z)||blocked(X,Z,1.9)||doors.some(d=>Math.hypot(X-d.p.x,Z-d.p.z)<5)||sites.some(b=>Math.hypot(X-b.x,Z-b.z)<54))continue
+    const kind=['bench','bin','bench','locker','bin'][sites.length%5]
+    const site={x:X,z:Z,tx:dx*side,tz:dz*side,kind}
+    sites.push(site)
+    if(kind==='locker')continue
     const pivot=new T.Object3D();pivot.position.set(X,.025,Z);pivot.rotation.y=Math.atan2(-dz*side,dx*side);pivot.updateMatrix()
-    transforms.push(pivot.matrix);benches.push({x:X,z:Z,tx:dx*side,tz:dz*side})
-    for(let u of [-.6,0,.6,1.44])furniture.push([X+u*dx*side,Z+u*dz*side])
+    if(kind==='bin'){
+     pivot.translateX(-1.48);pivot.updateMatrix();transforms[1].push(pivot.matrix)
+     const bin=[X,Z];furniture.push(bin)
+     bodies[1].push(prop('bin',X,Z,.31,.29,.96,.72,[bin]))
+     continue
+    }
+    transforms[0].push(pivot.matrix);benches.push(site)
+    const pos=u=>[X+u*dx*side,Z+u*dz*side],legs=[-.6,0,.6].map(pos)
+    furniture.push(...legs)
+    bodies[0].push(prop('bench',X,Z,.87,.31,.96,1.1,legs,benches.at(-1)))
+
    }
   }
  }
+ for(const bucket of [0,1]){
  const geo=new T.BufferGeometry(),verts=[],colors=[]
  for(let [key,arr] of Object.entries(parts)){
-  let col=new T.Color('#'+key);verts.push(...arr)
-  for(let i=0;i<arr.length;i+=3)colors.push(col.r,col.g,col.b)
+  const col=new T.Color('#'+key)
+  // The exported bin starts beyond the right end of the bench.
+  for(let i=0;i<arr.length;i+=9)if(Number(arr[i]>1)===bucket){
+   verts.push(...arr.slice(i,i+9))
+   for(let j=0;j<3;j++)colors.push(col.r,col.g,col.b)
+  }
  }
  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- const seats=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true}),transforms.length)
- transforms.forEach((m,i)=>seats.setMatrixAt(i,m));seats.castShadow=seats.receiveShadow=true;s.add(seats)
+ const seats=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true}),transforms[bucket].length)
+ transforms[bucket].forEach((m,i)=>{seats.setMatrixAt(i,m);attach(bodies[bucket][i],seats,i)});seats.castShadow=seats.receiveShadow=true;s.add(seats)
+ }
 }
 export function dashboard(){
  const dash=group(c);s.add(c)

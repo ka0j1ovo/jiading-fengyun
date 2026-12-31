@@ -10,7 +10,7 @@ const pairs=[
  ['小橘是不是又胖了？','人家那叫毛蓬松。'],
  ['谁把饭团放在长椅上了？','猫坐旁边看着呢，别碰。'],
  ['今天从哪个门出去？','东门吧，顺路卖两本旧书。'],
- ['你昨天钓到什么了？','一只左脚的鞋。','那我那只右脚的有伴了。'],
+ ['昨天在操场捡到什么了？','一只左脚的鞋。','那我那只右脚的有伴了。'],
  ['晚上去操场看星星吗？','上次那颗星还拐弯了。']
 ]
 const solo=['我刚刚要去哪儿来着？','这条路今天怎么这么长……','好像忘了锁车。','小橘，别钻车底下！','拍了半天，镜头盖没开。','一会儿去河边坐坐。','刚才那个人怎么跟我长得一样？','下次一定早点起。','食堂的最后一个饭团，等我！','今天的风有点适合发呆。']
@@ -34,9 +34,9 @@ export function syllable(ctx,id,ch,level){
  osc.connect(filter).connect(amp).connect(ctx.destination)
  osc.start(t);osc.stop(t+d+.003)
 }
-export function chatter(folks,dist,blocked,tone){
- const bubble=$('speech'),label=$('speaker'),line=$('words'),said=$('said')
- let seq=[],due=2.5,speaker=null,full='',index=0,delay=0,wait=0,direct=false,last='',clock=0
+export function chatter(folks,dist,blocked,tone,rumour=()=>""){
+ const bubble=$('speech'),label=$('speaker'),line=$('words')
+ let seq=[],due=2.5,speaker=null,full='',index=0,delay=0,wait=0,personal=false,last='',clock=0
  const ok=o=>o&&!o.dead&&!o.down&&!o.stun&&o.p.root.visible&&!o.offDuty
  function screen(o,p){
   if(!ok(o)||dist(o.p.root.position,p)>19)return null
@@ -44,29 +44,26 @@ export function chatter(folks,dist,blocked,tone){
   if(Math.abs(v.x)>.83||v.y>.92||v.y<-.58||Math.abs(v.z)>1||blocked(o.p.root.position,p))return null
   return v
  }
- function clear(){speaker=null;seq=[];direct=false;bubble.hidden=true;due=clock+4+Math.random()*5}
- function begin(o,text,focus){
-  speaker=o;full=text;direct=focus;delay=index=0;wait=1.8
-  if(focus){
-   bubble.hidden=true
-   // Reserve the final text height while revealing the reply.
-   said.replaceChildren(document.createTextNode(''),document.createElement('span'))
-   said.lastChild.style.opacity='0';said.lastChild.textContent=text
-  }else{label.textContent=o.name;line.textContent='';o.pause=Math.max(o.pause||0,2+text.length*.08)}
+ function clear(){speaker=null;seq=[];personal=false;bubble.hidden=true;due=clock+4+Math.random()*5}
+ function begin(o,text){
+  speaker=o;full=text;delay=index=0;wait=o.self?.38:1.65
+  label.textContent=o.name;line.textContent=''
+  if(!personal&&!o.scripted)o.pause=Math.max(o.pause||0,2+text.length*.08)
  }
- function chat(o,text,focus=false){clear();if(o&&text)begin(o,text,focus)}
+ function chat(o,text){clear();if(o&&text){personal=!o.scripted;begin(o,text)}}
+ function exchange(me,mine,o,theirs){clear();personal=true;seq=[[o,theirs]];begin(me,mine)}
  function roll(p,rain,night){
   const nearby=folks.filter(o=>ok(o)&&!o.angry&&dist(o.p.root.position,p)<19&&screen(o,p)).sort((a,b)=>dist(a.p.root.position,p)-dist(b.p.root.position,p))
   if(!nearby.length){due=clock+.65;return}
   let a=nearby[0],b
   for(const o of nearby){b=nearby.find(x=>x!==o&&dist(o.p.root.position,x.p.root.position)<6&&!blocked(o.p.root.position,x.p.root.position));if(b){a=o;break}}
   if(b&&Math.random()<.78){
-   const script=rain&&Math.random()<.5?['伞带了吗？','带了，在宿舍。']:pick(pairs.filter(x=>x[0]!==last))
+   const script=rumour()&&Math.random()<.24?['你听说那个追错车的吗？',rumour()]:rain&&Math.random()<.5?['伞带了吗？','带了，在宿舍。']:pick(pairs.filter(x=>x[0]!==last))
    last=script[0];a.watch=b;b.watch=a;a.pause=b.pause=script.length*2.65
    seq=script.map((v,i)=>[i%2?b:a,v])
    begin(...seq.shift(),false)
   }else{
-   const words=[...solo,work[a.role]||'我刚才好像路过这里了。']
+   const words=a.home?[...solo,work[a.role]]:solo.slice()
    if(rain)words.push('这雨还要下多久啊？','又得晾一天鞋。')
    if(night)words.push('刚才那盏灯是不是闪了一下？','图书馆还亮着灯呢。')
    last=pick(words.filter(x=>x!==last));begin(a,last,false)
@@ -75,33 +72,34 @@ export function chatter(folks,dist,blocked,tone){
  function step(dt,focus,p,allowed,rain,night){
   if(!focus&&!allowed){if(speaker)clear();return}
   clock+=dt
-  if(direct&&focus!==speaker)clear()
+
   if(!speaker&&!focus&&clock>=due)roll(p,rain,night)
   if(!speaker)return
   let volume=1
-  if(!direct){
-   const v=screen(speaker,p)
-   if(!v){clear();return}
-   bubble.hidden=false
-   bubble.style.left=Math.max(125,Math.min(innerWidth-125,(v.x+1)*innerWidth/2))+'px'
-   bubble.style.top=Math.max(86,(1-v.y)*innerHeight/2)+'px'
+  {
+   const v=speaker.self?null:screen(speaker,p)
+   if(!speaker.self&&(!ok(speaker)||dist(speaker.p.root.position,p)>12&&personal)||!v&&!speaker.scripted&&!personal){clear();return}
+   bubble.hidden=!v
+   if(v)bubble.style.left=Math.max(125,Math.min(innerWidth-125,(v.x+1)*innerWidth/2))+'px'
+   if(v)bubble.style.top=Math.max(86,(1-v.y)*innerHeight/2)+'px'
    volume=.78/(1+dist(speaker.p.root.position,p)*.1)
   }
   if(index<full.length){
-   if(!direct)speaker.p.speak(clock)
+   if(!speaker.self)speaker.p.speak(clock)
    delay-=dt
    if(delay<=0){
     const ch=full[index++],pause=/[，、。！？…：；,.!?]/.test(ch)
     delay=Math.max(-.02,delay)+(pause?.15:.056+.004*(speaker.id%5))
     if(!pause&&ch.trim())tone(speaker.id,ch,volume)
-    if(direct){said.firstChild.nodeValue=full.slice(0,index);said.lastChild.textContent=full.slice(index)}
-    else line.textContent=full.slice(0,index)
+    line.textContent=full.slice(0,index)
    }
-  }else if(!direct&&(wait-=dt)<=0){
-   if(seq.length)begin(...seq.shift(),false);else clear()
+  }else if((wait-=dt)<=0){
+   if(seq.length)begin(...seq.shift());else clear()
+  }
+  if(personal&&speaker&&index&&bubble.hidden&&!speaker.scripted){
+   $('reLine').hidden=false;$('reLine').textContent=speaker.name+'：'+full.slice(0,index)
   }
  }
- said.onclick=()=>{if(direct){index=full.length;said.textContent=full}}
- return {chat,step,clear}
+ return {chat,exchange,step,clear}
 }
 

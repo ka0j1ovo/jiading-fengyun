@@ -8,7 +8,7 @@ try{
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
  await p.click('#start');await p.keyboard.press('m');await p.click('[data-tab="3"]')
  console.log(await p.innerText('#destinations'))
- await p.click('#destinations button:has-text("东侧看台")')
+ await p.click('#destinations button:has-text("田径场东侧")')
  await p.waitForTimeout(700);console.log(await p.innerText('#goal'))
  await p.keyboard.press('Escape');await p.waitForSelector('#home')
  await p.evaluate(()=>{let a=JSON.parse(localStorage['jiading.slot']);a.player=[118,0,28];localStorage['jiading.slot']=JSON.stringify(a)})

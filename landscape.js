@@ -43,7 +43,7 @@ export function meadow(scene,map,clock,weather){
 export function wind(mesh,clock,weather){
  const mat=mesh.material=mesh.material.clone()
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.breeze=clock;shader.uniforms.storm=weather.rain
+  shader.uniforms.breeze=clock;shader.uniforms.storm=weather.wind
   shader.vertexShader='uniform float breeze,storm;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec2 root=instanceMatrix[3].xz;
     float phase=breeze*1.62+root.x*.22+root.y*.13;

@@ -1,0 +1,33 @@
+<!doctype html><html lang=zh><meta charset=utf-8><title>嘉定风云 · 原位字样对比</title><style>__CSS__
+body{background:url(__BG__) center/cover no-repeat fixed;cursor:default}
+#choices{position:fixed;right:2vw;top:3vh;z-index:9999;background:#fafbfaf5;color:#243947;border-radius:10px;padding:10px 12px;box-shadow:0 5px 25px #20394820;font:14px "Microsoft YaHei UI",sans-serif;max-width:54vw;text-align:right}
+#choices button{padding:6px 10px;border-radius:6px;color:inherit;cursor:pointer}
+#choices .on{background:#c7ecdf;color:#124e41;font-weight:700}#choices p{margin:7px 6px 2px;font-size:12px;color:#476170}
+body[data-v="1"]{--shadow:0 1px 2px #101b25ed,0 2px 6px #101b25a1;--stroke:0px;--fg:#fff;--weight:600}
+body[data-v="2"]{--shadow:0 1px 1px #142030b0;--stroke:.72px #172733;--fg:#fff;--weight:500}
+body[data-v="3"]{--shadow:0 1px 2px #fff9;--stroke:0px;--fg:#192d37;--weight:600}
+body[data-v="4"]{--shadow:0 1px 3px #20333f,0 0 6px #1c304588;--stroke:0px;--fg:#fff;--weight:700}
+body[data-v="5"]{--shadow:none;--stroke:0px;--fg:#14364a;--weight:500}
+body:not([data-v="0"]) #hud{--hud-card:transparent}
+body:not([data-v="0"]) #hud#hud :is(#zone,#cash,#tip,#reLine,#hints,#pack),body:not([data-v="0"]) #hud#hud :is(#zone,#cash,#tip,#reLine,#hints,#pack) *{
+-webkit-text-stroke:var(--stroke)!important;text-shadow:var(--shadow)!important;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif!important;font-weight:var(--weight)!important;color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:normal}
+body:not([data-v="0"]) #hud#hud :is(#hpNum,#where,kbd){font-weight:700!important}
+body:not([data-v="0"]) #hud#hud #hpNum:after{color:var(--fg)}
+body:not([data-v="0"]) #hud#hud :is(.vitals,.vitals *,#hpNum){color:var(--health)}
+body:not([data-v="0"]) #hud#hud kbd{color:#ffdc85;border-color:currentColor}
+body:is([data-v="3"],[data-v="5"]) #hud#hud :is(.vitals,.vitals *,#hpNum,kbd){color:#075843}
+body[data-v="4"] #hud#hud :is(#where,#reLine,#tip){font-family:"Songti SC","SimSun",serif!important;letter-spacing:.045em}
+body[data-v="5"] #hud{--hud-card:linear-gradient(110deg,#f5fbffe8,#f1f8ff9c)}
+body[data-v="5"] #hud :is(#cash,#tip,#hints,#reLine,#zone,.pocket,.bagkey){backdrop-filter:blur(12px)}
+body:not([data-v="0"]) #hud#hud #pack .pocket{outline:1px solid #ffffff94;outline-offset:-1px}
+body:not([data-v="0"]) #hud#hud #pack .bagkey{outline:1px solid #ffffff94;outline-offset:-1px}
+</style>__HUD__
+<nav id="choices"><div></div><p>按住空格对比原版　·　数字 1–5 切换　·　H 隐藏 / 显示选项</p></nav>
+<script>
+let choice=1
+const ui=document.querySelector('#choices')
+function apply(n){document.body.dataset.v=n;[...ui.querySelectorAll('button')].forEach((el,i)=>el.classList.toggle('on',i===n))}
+;['原版','1 柔影白字','2 细线白字','3 墨色无底','4 宋体字幕','5 浅色磨砂'].forEach((v,i)=>{const b=document.createElement('button');b.innerText=v;b.onclick=()=>{choice=i;apply(i)};ui.firstChild.append(b)})
+onkeydown=e=>{if(e.code==='Space'){e.preventDefault();apply(0)}else if(/^[0-5]$/.test(e.key)){choice=+e.key;apply(choice)}else if(e.code==='KeyH'&&!e.repeat)ui.hidden=!ui.hidden}
+onkeyup=e=>{if(e.code==='Space')apply(choice)};onblur=()=>apply(choice);apply(choice)
+</script></html>

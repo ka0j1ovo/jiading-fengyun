@@ -1,6 +1,6 @@
 import {T,s,V,$} from './campus.js'
 import {group,block} from './actors.js'
-export function broadcast(life){
+export function broadcast(life,flight){
  const craft=group(s),rotor=group(craft,0,1.36,0)
  craft.visible=false
  block(craft,0,0,0,2,1.9,4.5,0xff5424,.8)
@@ -45,11 +45,12 @@ export function broadcast(life){
   if(!run)return
   run.seconds+=dt;run.speed=Math.max(run.speed,Math.round(Math.abs(v?.speed||0)*3.6))
   if(!v)run.foot+=dt*walk
+  if(this.offline){report.hidden=true;watch=false;return}
   if(n<5){report.hidden=true;craft.visible=false;watch=false;return}
   orbit+=dt*.25;age-=dt
   const dst=new V(p.x+Math.cos(orbit)*19,32,p.z+Math.sin(orbit)*19)
-  if(!craft.visible)craft.position.copy(dst)
-  craft.visible=true;craft.position.lerp(dst,1-Math.exp(-dt*3.5))
+  if(!craft.visible){craft.position.copy(dst);craft.position.y=Math.max(32,flight.floor(dst,dst))}
+  craft.visible=true;flight.move(craft.position,dst,dt,Math.min(38,craft.position.distanceTo(dst)*3.5))
   craft.lookAt(2*craft.position.x-p.x,32,2*craft.position.z-p.z)
   rotor.rotation.y+=dt*32
   camera.position.copy(craft.position);camera.position.y-=2

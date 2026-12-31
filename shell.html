@@ -18,9 +18,6 @@
 #cash{line-height:1.55;padding:6px;background:#0c1b2580;border-radius:6px}
 meter{width:100px}meter::-webkit-meter-optimum-value{background:#75e1ae}
 #controls{overflow-y:auto;max-height:29vh}
-#dialog{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);background:#102831f5;border-radius:13px;padding:20px;width:min(540px,92vw);border:1px solid #ffffff5c}
-#dialog input{width:65%;cursor:text;border:0;border-radius:6px;background:#fff;padding:10px;user-select:text}
-#dialog button{color:#ffcd62}#dialog p{min-height:44px;line-height:1.6}
 #flashShot{position:fixed;inset:0;pointer-events:none;opacity:0;background:white}
 kbd{font:bold 13px monospace;border:1px solid #ffffff60;color:#ffce6b;background:#162935;border-radius:4px;padding:2px 6px}#hints{line-height:23px}#hints:empty{display:none}
 #quick{position:absolute;right:25px;top:112px;color:#fff;font-size:11px;background:#102631a6;padding:5px 9px;border-radius:5px}
@@ -54,16 +51,9 @@ kbd{font:bold 13px monospace;border:1px solid #ffffff60;color:#ffce6b;background
 .objective.done{color:#6de0cc}
 .journal details{color:#dfebea;font-size:12px;line-height:1.8;cursor:pointer}
 .actions,.choices{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
-#dialog .choices button{border:1px solid #ffffff29;border-radius:7px;background:#ffffff0b;padding:8px 12px}
-#dialog #deal{background:#ffc056;color:#112432}
-#dialog .choices button:hover{filter:brightness(1.25);border-color:#ffcd62}
-#dialog{max-height:88vh;overflow:auto}
 #phone{width:374px}
 #phone .actions button{padding:7px 10px;font-size:12px}
 #quick{top:132px}
-body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#zone,#radar){display:none}
-#dialog{bottom:5%}
-#dialog small{color:#ffdc84}
 #phone .journal small{color:#9edbd3;letter-spacing:0;font-size:11px}
 .cockpit #toast{top:28%;font-size:17px}#quick{animation:leaveHelp 1s 9s both;pointer-events:none}@keyframes leaveHelp{from{opacity:1}to{opacity:0}} #zone{background:linear-gradient(90deg,#0a1e2b88,transparent);padding:6px 18px 6px 9px;border-radius:4px}#controls{max-height:38vh;overflow-y:auto;scrollbar-width:thin}#tip,#toast{pointer-events:none}.pursuit{color:#ffcd88;font-size:13px;margin-top:5px}.pursuit progress{display:block;accent-color:#fa5540;height:8px;width:100%} #goal{width:max-content;max-width:min(38vw,320px);white-space:normal;overflow-wrap:anywhere;padding-right:22px} #goal .tracking{font-size:.92em}#wanted{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-align:center;--tone:#ffc54c;min-width:clamp(150px,21vw,256px);background:linear-gradient(105deg,#081728ed,#101d2cce);box-shadow:0 4px 22px #0004;border-radius:10px;overflow:hidden;padding:5px 12px 10px}
 #wanted div{display:flex;justify-content:space-evenly;font:clamp(24px,3vw,38px)/1.18 "Segoe UI Symbol",sans-serif}
@@ -108,17 +98,25 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #extra{position:absolute;left:2vw;top:max(235px,33vh);max-width:29vw;white-space:pre-line;background:#081824e0;color:#fff;border-left:3px solid #5ef5d0;padding:10px 14px;font:600 14px/1.7 system-ui}
 #extra:empty{display:none}</style></style>
 <canvas id="world"></canvas>
-<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><canvas hidden id="feed" width="384" height="216"></canvas><aside id="speech" hidden><b id="speaker"></b><span id="words"></span></aside><aside id="pack" hidden></aside><div id="extra"></div><aside id="bulletin" hidden></aside><section id="notices" aria-live="polite"><aside id="result" hidden></aside><div id="trophy"></div></section><aside id="wanted" hidden><div></div><span></span><i></i></aside><div id="cash">
+<div id="flashShot"></div><div id="pulse"></div><div id="aim" hidden></div><div id="cinema" hidden></div><div id="hud" hidden><output hidden id="frameStats"></output><canvas hidden id="feed" width="384" height="216"></canvas><div hidden id="reLine"></div><span hidden class="reMark" id="reHelp">!</span><span hidden class="reMark" id="reBike">◆</span><aside id="speech" hidden><b id="speaker"></b><span id="words"></span></aside><aside id="pack" hidden></aside><div id="extra"></div><aside id="bulletin" hidden></aside><section id="notices" aria-live="polite"><aside id="result" hidden></aside><div id="speed"></div><div id="trophy" hidden></div></section><aside id="wanted" hidden><div></div><span></span><i></i></aside><div id="cash">
 <div class="vitals"><strong>✚　生命</strong><b id="hpNum"></b></div>
 <div id="hpTrack" role="meter" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
-<div class="stamina">体力<i id="energyBar"></i></div>
-<div class="pockets"><span id="funds"></span><span id="equipped"></span></div>
-<div id="roamStatus" style="color:#ffcf70"></div><div id="magazine" hidden></div></div><div id="zone"><small id="time"></small><strong id="where"></strong></div><div id="goal"></div><section id="poi"><small>JIADING　 /　 校园导航</small><div id="filters"></div><div id="destinations"></div><div id="mapnote"></div></section><div id="quick">M 地图　P 手机　Esc 暂停　V 声音　H 界面</div><canvas id="radar" width="760" height="760"></canvas><div id="speed"></div><div id="tip"></div><div id="toast"></div><div id="hints"></div></div>
-<form id="dialog" hidden><small id="who"></small><p id="said"></p><div class="choices"><button type="button" id="deal"></button><button type="button" id="local"></button><button type="button" id="topic"></button><button type="button" id="giftNpc">送饭团</button><button type="button" id="dateNpc">邀请散步</button></div><input id="say" maxlength="90" autocomplete="off" placeholder="问任务、专长、散步，或道歉…"><button>发送</button><button id="bye" type="button">离开</button></form><aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 4.3</small><div id="panel">
+<div class="stamina">体力<i id="energyBar"></i></div><div id="boosts"></div>
+<div id="roamStatus" style="color:#ffcf70"></div><div id="magazine" hidden></div></div><div id="vitalsFoot"><div class="pockets"><span id="funds"></span><span id="equipped"></span></div>
+</div><div id="zone"><small id="time"></small><strong id="where"></strong></div><div id="goal"></div><section id="poi"><small>JIADING　 /　 校园导航</small><div id="filters"></div><div id="destinations"></div><div id="mapnote"></div></section><div id="quick">M 地图　P 手机　Esc 暂停　V 声音　H 界面</div><canvas id="radar" width="760" height="760"></canvas><div id="tip"></div><div id="toast"></div><div id="hints"></div></div>
+<aside id="phone" hidden></aside><div id="home"><small id="edition">OPEN WORLD　 /　 4.6</small><div id="panel">
 <small>SHANGHAI　 /　 JIADING　 31° N</small>
 <h1>嘉定<em>风云</em></h1><div id="sub">上海大学 · 嘉定校区　/　自由漫游</div>
 <div id="buttons"><button id="start">进入校园<b>↗</b></button><button id="load" hidden>读取存档<b>↗</b></button><button id="fresh">新游戏<b>＋</b></button><button id="files">存档管理<b>▤</b></button><button id="awards">成就大厅<b>☆</b></button><button id="help">操作与设置<b>＋</b></button><button id="restart" hidden>返回田径场<b>↻</b></button></div>
-</div><section id="controls" hidden><nav><button id="prefs">游戏设置</button><button id="binds">按键指南</button></nav><div id="prefsPage"><label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>总音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>校园环境<input id="ambientVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>载具与警笛<input id="trafficVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>动作与交互<input id="actionVol" type="range" min="0" max="1" step=".05" value="1"></label><label>辅助提示<select id="hintMode"><option value="auto">按需显示</option><option value="always">常驻</option><option value="never">仅关键操作</option></select></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option><option value="cinema">影院 · AO + 泛光</option></select></label><label><input type="checkbox" id="autoFull" checked> 开始时进入全屏</label></div><div id="bindPage" hidden><div>WASD 移动　Shift 切换跑步　空格 跳跃 / 翻越 / 手刹</div><div>鼠标 转向　F 上下车　C 切换视角　M 地图</div><div>G 计时　R 脱困 / 换弹　B 室内操作　Tab 背包</div><div>O 轻步 / 定速　X 翘头　K 拍照　P 手机</div><div>飞行椅　空格 上升　Shift 下降</div><div>E 对准交谈 / 拾取 / 休息 / 进出室内</div><div>Enter 宿舍操作　[ / ] 选择</div><div>左键 攻击　右键 聚焦　1–5 快捷栏</div><div>再按当前武器键切回徒手　五星自动航拍</div><div>Esc 暂停或返回　长按 Esc 退出全屏</div></div></section><div id="credits">非官方校园游戏　 ·　 地图参考 <a href="https://shumap.gicp.fun/#jd" target="_blank">上大拾光</a>　 ·　 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a></div></div>
+</div><section id="controls" hidden><nav><button id="prefs">游戏设置</button><button id="displayTab">画面与镜头</button><button id="binds">按键指南</button></nav><div id="prefsPage"><label>镜头灵敏度<input id="sens" type="range" min=".2" max="3" step=".1" value="1"></label><label>总音量<input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label><label>校园环境<input id="ambientVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>载具与警笛<input id="trafficVol" type="range" min="0" max="1" step=".05" value=".85"></label><label>动作与交互<input id="actionVol" type="range" min="0" max="1" step=".05" value="1"></label><label>辅助提示<select id="hintMode"><option value="auto">按需显示</option><option value="always">常驻</option><option value="never">仅关键操作</option></select></label><label>画质<select id="quality"><option value="low">流畅</option><option value="high" selected>精细</option><option value="cinema">影院 · AO + 泛光</option></select></label><label><input type="checkbox" id="autoFull" checked> 开始时进入全屏</label></div><div id="displayPage" hidden>
+<label>渲染比例<output></output><input type="range" id="resolution" min="50" max="150" step="5"></label>
+<label>镜头震动<output></output><input type="range" id="shakeScale" min="0" max="100" step="5"></label>
+<label>行走起伏<output></output><input type="range" id="swayScale" min="0" max="100" step="5"></label>
+<label>车速视野变化<output></output><input type="range" id="speedZoom" min="0" max="100" step="5"></label>
+<label>自适应性能<input type="checkbox" id="autoBudget"></label>
+<label>显示帧率<input type="checkbox" id="showFPS"></label>
+<p>渲染比例只改变 3D 画面。自适应模式会在帧率下降时减少远处角色和车辆的细节更新。</p>
+</div><div id="bindPage" hidden><div>Shift 切换跑步　F 上下车 / 坐下 / 起身</div><div>鼠标 转向　C 切换视角　M 地图</div><div>G 计时　R 脱困 / 换弹　Tab 背包</div><div>O 轻步 / 定速　X 翘头　K 拍照　P 手机</div><div>飞行椅　Shift 下降</div><div>E 靠近互动　走入黄框进门</div><div>靠近室内设施按 E 互动　回到入口按 E 离开</div><div>左键 攻击　右键 聚焦　1–5 快捷栏</div><div>再按当前武器键切回徒手　五星自动航拍</div><div>Esc 暂停或返回　长按 Esc 退出全屏</div></div></section><div id="credits">非官方校园游戏　 ·　 地图参考 <a href="https://shumap.gicp.fun/#jd" target="_blank">上大拾光</a>　 ·　 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a></div></div>
 <style>
 #home{overflow:auto;padding-block:4vh;align-items:safe center}
 #home #panel{width:min(540px,90vw);margin-block:auto}
@@ -145,7 +143,7 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #notices #result b{font-size:1.22em}
 #notices #trophy{border-left:4px solid #ffd884;border-radius:4px}
 #hud:has(#feed:not([hidden])) #notices{top:2vh;width:25vw}
-#hud.big #notices,body:has(#phone:not([hidden])) #notices,body:has(#dialog:not([hidden])) #notices{display:none}
+#hud.big #notices,body:has(#phone:not([hidden])) #notices{display:none}
 @media(max-height:620px),(max-width:820px){
  #notices{top:38%;width:33vw}
  #notices :is(#result,#trophy){padding:5px 8px;font-size:11px;line-height:1.35}
@@ -165,7 +163,12 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #home #controls{box-sizing:border-box;max-height:none;overflow:visible;width:37em;height:37em;margin:0;background:#071e2df2;border:1px solid #ffffff33;border-radius:1.25em;padding:1.65em 2em;color:#edf8ff;font-size:inherit;line-height:1.3;box-shadow:0 1.2em 4em #04132255}
 #controls nav{display:flex;gap:.4em;background:#061822;padding:.28em;border-radius:.7em;margin-bottom:1em}
 #controls nav button{flex:1;font-size:1.1em;font-weight:bold;padding:.65em;border-radius:.45em;color:#b6ccd4;background:transparent}
-#controls:has(#bindPage[hidden]) #prefs,#controls:has(#prefsPage[hidden]) #binds{background:#65f6c9;color:#092336}
+#frameStats{position:absolute;right:2vw;top:2vh;padding:.4em .7em;font:600 12px monospace;color:#9efae6;text-shadow:0 1px 2px #000;background:#0002}
+#hud.big #frameStats{display:none}
+#home #displayPage label{flex-direction:row}
+#displayPage output{color:#ffca68;font:1em monospace}
+#displayPage p{line-height:1.7;color:#b7d5df}
+#controls:has(#displayPage:not([hidden])) #displayTab,#controls:has(#prefsPage:not([hidden])) #prefs,#controls:has(#bindPage:not([hidden])) #binds{background:#65f6c9;color:#092336}
 #home #controls label{width:100%;height:3.25em;font-size:1.08em;border-bottom:1px solid #ffffff17}
 #controls label:last-child{flex-direction:row-reverse}
 #controls input[type=range],#controls select{font-size:1em;width:54%;accent-color:#ffc449}
@@ -227,9 +230,176 @@ body:has(#dialog:not([hidden])) :is(#tip,#hints,#quick,#toast,#aim,#goal,#cash,#
 #hud #quick{display:none}
 #speech{position:absolute;transform:translate(-50%,-100%);background:#fff9eefa;color:#172f3d;border:1px solid #fff;border-radius:15px;padding:8px 14px 10px;box-shadow:0 5px 22px #02192938;font:600 clamp(13px,1.15vw,18px)/1.48 "Microsoft YaHei",sans-serif;text-shadow:none;min-width:7em;max-width:min(17em,50vw);width:max-content;pointer-events:none}
 #speech:after{content:"";position:absolute;left:50%;bottom:-8px;border:9px solid transparent;border-top-color:#fff9ee;border-bottom:0;transform:translateX(-50%)}
+#reLine{position:absolute;left:50%;bottom:19%;max-width:min(52vw,620px);transform:translateX(-50%);background:#061827e6;border-left:3px solid #ffc355;border-radius:6px;padding:.55em 1em;color:#fff;font:bold clamp(14px,1.4vw,24px)/1.5 "Microsoft YaHei",sans-serif;pointer-events:none}
+.reMark{position:absolute;transform:translate(-50%,-100%);background:#09283aee;color:#79d8ff;font:900 18px/26px sans-serif;width:26px;text-align:center;border:2px solid currentColor;border-radius:50%;pointer-events:none}
+#reBike{color:#ffb04d}
 #speech b{display:block;font-size:.79em;letter-spacing:.04em;color:#137766;margin-bottom:2px}
 #words:after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:#1f927d;margin:0 0 2px 5px}
 #said{cursor:pointer}
+
+#hud{--inset:clamp(10px,1.65vw,28px);--bar:min(.92vw,1.57vh);--map:min(17vw,27vh,226px);--lower:calc(var(--inset) + var(--bar)*3.6 + 9px)}
+#hud:not(.big) #radar{width:var(--map);height:var(--map);left:var(--inset);bottom:var(--lower);border-width:3px}
+#hud #pack:not(.opened){left:var(--inset);bottom:var(--inset);font-size:var(--bar);gap:.29em}
+#pack:not(.opened) :is(.pocket,.bagkey){background:rgb(6 24 39 / 50%);text-shadow:0 1px 3px #000}
+#pack:not(.opened) .pocket small{font-size:.88em;color:white}
+#pack:not(.opened) .pocket b{background:#07182f80}
+#hud:not(.big) #goal{position:absolute;left:var(--inset);top:auto;right:auto;bottom:calc(var(--lower) + var(--map) + 7px);padding:4px 9px;border:0;background:#08192499;font-size:clamp(10px,1vw,14px)}
+#goal:empty{display:none}
+#hud:not(.big) #hints{max-width:46vw;width:max-content;font-size:clamp(10px,.93vw,14px);bottom:var(--inset);padding:.32em .8em}
+#hud:not(.big) #tip{left:57%;max-width:18vw;top:56%;padding:.38em .68em;font-size:clamp(10px,1vw,15px);line-height:1.65}
+#hud:not(.big) #toast{max-width:42vw;white-space:normal;text-align:center;font-size:clamp(13px,1.6vw,22px)}
+#hud #notices,#hud:has(#feed:not([hidden])) #notices{top:auto;right:var(--inset);bottom:var(--inset);width:min(22vw,306px);gap:8px;align-items:end}
+#notices #speed{position:static;justify-self:end;max-width:100%;padding:.42em .65em;font-size:clamp(10px,1.08vw,16px);text-wrap:balance}
+#notices #speed strong{font-size:clamp(24px,3.1vw,44px);line-height:1.06}
+#hud #notices #trophy{display:flex;align-items:center;gap:.8em;opacity:1;padding:.8em 1em;background:linear-gradient(105deg,#122936f7,#071522ec);border:1px solid #ffc96565;border-radius:.8em;color:white;font:600 clamp(10px,.96vw,14px)/1.4 "Microsoft YaHei",sans-serif;box-shadow:0 4px 14px #0004}
+#hud #notices #trophy[hidden]{display:none}
+#trophy i{flex:none;display:grid;place-items:center;width:3.3em;height:3.3em;padding:.26em;border:1px solid #ffdb7e77;border-radius:50%;color:#ffd479;background:#f3bb511c}
+#trophy small{display:block;color:#ffd479;font-size:.84em;letter-spacing:.08em}
+#trophy strong{display:block;margin:.1em 0;font-size:1.22em}#trophy span{color:#c0d2db;font-size:.92em}
+#hud #feed{width:min(22vw,32vh);height:min(12.375vw,18vh);right:var(--inset);top:28vh}
+#hud #bulletin{right:var(--inset);width:min(22vw,32vh);top:calc(28vh + min(12.375vw,18vh));padding:5px 8px;line-height:1.3}
+#hud #reLine{bottom:14%;width:max-content;max-width:44vw;text-align:center;background:rgb(6 24 39 / 50%);border:0;padding:.5em 1em;text-shadow:0 1px 3px black}
+#hud #speech{background:rgb(6 24 39 / 50%);border:none;color:white;text-shadow:0 1px 3px #000;border-radius:9px;max-width:32vw}
+#hud #speech:after{border-top-color:rgb(6 24 39 / 50%)}
+#hud #speech b{display:inline;color:#87ffe1;font:inherit;letter-spacing:normal}
+#hud #speech b:after{content:"："}
+#hud:not(.big) #zone{left:var(--inset);top:var(--inset);max-width:26vw;font-size:clamp(9px,1vw,14px)}
+#hud #zone strong{font-size:clamp(13px,1.55vw,22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud #cash{left:var(--inset);top:calc(var(--inset) + clamp(53px,6vw,80px));width:clamp(156px,20vw,268px);font-size:clamp(10px,1vw,15px)}
+#hud #extra{max-width:23vw}
+@media(max-height:610px),(max-width:850px){
+ #hud #cash{padding:5px 8px}#hud #hpTrack{margin:3px 0;height:11px}#hud #hpNum{font-size:19px}
+ #hud #notices #trophy{padding:.55em .7em;gap:.55em}
+ #hud #notices #trophy span{display:none}
+ #hud #notices #result{font-size:10px;line-height:1.3}
+ #hud #wanted{top:7px;min-width:146px;padding:3px 5px}
+ #hud #wanted div{font-size:20px}
+ #hud #extra{padding:4px 7px;font-size:10px;line-height:1.35}
+ #hud:not(.big) #hints{max-width:43vw;line-height:1.4}
+}
+#hud.big :is(#speech,#reLine,.reMark,#extra,#feed,#bulletin),body:has(#phone:not([hidden])) :is(#speech,#reLine,.reMark,#extra,#feed,#bulletin,#pack){display:none!important}
+
+#hud #zone small{white-space:nowrap;letter-spacing:1px}
+#hud #zone{overflow:hidden}
+#hud #zone strong{margin-top:2px}
+#hud #cash{top:calc(var(--inset) + clamp(59px,6.2vw,82px))}
+#phone:not([hidden]){display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;box-sizing:border-box;right:3vw;top:50%;width:min(94vw,26em);height:min(92vh,41em);max-height:94vh;overflow:hidden;padding:0;border:.38em solid #081622;border-radius:2em;background:linear-gradient(155deg,#183c49,#091b2b 68%);color:#f4fbff;font:500 clamp(12px,1.95vh,17px)/1.5 "Microsoft YaHei",sans-serif;text-shadow:none;z-index:140;box-shadow:0 15px 65px #00132188}
+#phone header,#phone footer{display:flex;align-items:center;gap:.7em;padding:.85em 1.15em;background:#0718278c}
+#phone header span{margin-left:auto;color:#88f8d7;font-weight:700}
+#phone main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1em 1.1em}
+#phone footer{justify-content:center;flex-wrap:wrap;gap:.5em;font-size:.88em;color:#c3d8df;border-top:1px solid #ffffff18}
+#phone footer [role=status]{width:100%;text-align:center;color:#ffce7f}
+#phone button{font:inherit;cursor:pointer;padding:.7em .8em;color:#f7fbfc;border-radius:.75em}
+#phone .phoneBack{height:1.6em;width:1.6em;text-align:center;font:1.45em/1 Arial;padding:0;border-radius:50%}
+#phone .phoneHero{border-radius:1.1em;padding:1.1em 1.25em;background:linear-gradient(113deg,#8af3cd,#50c8c5);color:#0b3040}
+.phoneHero strong{display:block;font:bold 3em/1.2 Arial;letter-spacing:-.03em;margin:.08em 0}
+.phoneHero span,.phoneHero div{font-size:.91em;font-weight:700}
+.phoneGrid,.phoneTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.52em;margin:.8em 0}
+#phone .phoneGrid button{display:flex;align-items:center;gap:.68em;padding:.87em .5em;font-size:.95em}
+.phoneGrid i{display:grid;place-items:center;flex:none;width:2.3em;height:2.3em;border-radius:.75em;background:var(--tint);color:#0c2434}
+.phoneGrid svg{width:60%;height:60%}
+#phone .wide{width:100%;text-align:center;margin:.25em 0}
+#phone .hot{background:#7cf2cf;font-weight:700;color:#082931}
+#phone .hot:hover{background:#affce7}
+#phone .phoneBox{background:#ffffff09;border-radius:1em;padding:.9em 1em;margin:.65em 0}
+#phone .phoneBox b{color:#84efdc}
+#phone p{font-size:.95em;margin:.48em 0}
+#phone summary{cursor:pointer}
+body:has(#phone:not([hidden])) #hud{visibility:hidden}
+@media(max-height:490px){
+ #phone:not([hidden]){width:min(94vw,33em);border-width:3px}
+ #phone header,#phone footer{padding:.45em 1em}
+ #phone main{padding:.5em 1em}
+ #phone .phoneHero{display:flex;align-items:center;justify-content:space-between;padding:.6em .9em}
+ #phone .phoneHero strong{font-size:1.5em}
+ #phone .phoneGrid button{padding:.38em .6em}
+ #phone .phoneGrid{margin:.55em 0;gap:.35em}
+ #phone .wide{padding:.5em}
+}
+
+#hud.contactFilm>:not(#reLine),body:has(#hud.contactFilm) #aim{display:none!important}
+#hud.contactFilm #reLine{bottom:9%;max-width:75vw}
+#hud{--hud-card:rgb(0 0 0 / 15%)}
+#hud:not(.big) :is(#extra,#tip,#hints,#reLine,#speech,#toast,#cash,#zone,#wanted,#speed,#result,#bulletin,#trophy,#goal){
+ background:var(--hud-card)!important;box-shadow:none!important;border-left:0!important
+}
+#hud #pack:not(.opened) .pocket b{background:transparent}
+#hud:not(.big) #speech:after{border-top-color:var(--hud-card)}
+#hud:not(.big) :is(#tip,#hints) kbd{background:transparent;box-shadow:none}
+#hud:not(.big) :is(#zone,#cash,#goal,#wanted,#speed,#trophy,#result,#bulletin,#reLine,#speech,#extra,#tip,#toast,#hints,#pack:not(.opened),.reMark), #hud:not(.big) :is(#zone,#cash,#goal,#wanted,#speed,#trophy,#result,#bulletin,#reLine,#speech,#extra,#tip,#toast,#hints,#pack:not(.opened),.reMark) *{-webkit-text-stroke:1.7px #000;paint-order:stroke fill;text-shadow:0 1px 1px #0006!important}
+/* Sunset layout. The wanted display keeps its original styling. */
+#hud:not(.big){
+ --chart:min(26vw,35vh,270px);
+ --foot:clamp(21px,3vh,32px);
+ --hud-shadow:0 1px 2px #301836ed,0 2px 6px #361f46bb;
+}
+#hud:not(.big)::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(0deg,#27193759,transparent 30%),radial-gradient(ellipse min(40vw,520px) 180px at top left,#1a223b80,transparent)
+}
+#hud:not(.big){isolation:isolate}
+#hud:not(.big) :is(#zone,#cash,#goal,#speed,#tip,#hints,#reLine,#speech,#extra,#toast,#bulletin,#result,#trophy,#vitalsFoot,#pack:not(.opened),.reMark),
+#hud:not(.big) :is(#zone,#cash,#goal,#speed,#tip,#hints,#reLine,#speech,#extra,#toast,#bulletin,#result,#trophy,#vitalsFoot,#pack:not(.opened),.reMark) *{
+ -webkit-text-stroke:0!important;text-shadow:var(--hud-shadow)!important;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif
+}
+#hud:not(.big) :is(#zone,#cash,#tip,#hints,#reLine,#speech,#toast,#goal,#speed,#extra,#bulletin){background:transparent!important}
+#hud:not(.big) #speech:after{border-color:transparent}
+#hud:not(.big) #cash{
+ top:var(--inset);left:var(--inset);padding:0;width:clamp(140px,24vw,326px);outline:none;
+ --health:#a2ffdd;--hp-start:#25d3a3
+}
+#hud:not(.big) #cash[data-risk=warn]{--health:#ffdf81;--hp-start:#ff9939}
+#hud:not(.big) #cash[data-risk=low]{--health:#ff8a85;--hp-start:#ff393b}
+#hud .vitals{font-size:clamp(13px,1.18vw,20px)}
+#hud #hpNum{font:800 clamp(23px,2.1vw,36px)/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#hud #hpNum:after{color:#fff;font-weight:600}
+#hud #hpTrack{height:clamp(13px,1.85vh,21px);margin:6px 0 3px;border-radius:14px;box-shadow:0 0 0 2px #16323ee6,0 3px 9px #11243180;background:#142934cf}
+#hud #hpTrack:after{display:none}
+#hud #hpTrack b{background:linear-gradient(90deg,var(--hp-start),var(--health));box-shadow:inset 0 1px 0 #ffffff92}
+#hud:not(.big) #radar{bottom:calc(var(--foot) + var(--inset));width:var(--chart);height:calc(var(--chart)*.665);border:2px solid #ffffffbf;border-radius:clamp(10px,1.35vw,21px);box-shadow:0 4px 12px #361f4655}
+#vitalsFoot{position:absolute;bottom:var(--inset);left:var(--inset);width:var(--chart);font-size:clamp(10px,min(1.05vw,1.67vh),16px);font-weight:600}
+#hud.big #vitalsFoot{display:none}
+#hud #cash .stamina{margin-top:6px;font-size:clamp(11px,1vw,15px)}
+#hud #energyBar{height:7px;background:linear-gradient(90deg,#ffa6bc var(--energy),#14253799 var(--energy));box-shadow:0 0 0 1px #37273a66}
+#vitalsFoot .pockets{padding-top:2px;color:white}
+#vitalsFoot #funds{color:#c2ffeb}
+#hud:not(.big) #goal{bottom:calc(var(--inset) + var(--foot) + var(--chart)*.665 + 6px);max-width:var(--chart)}
+#hud:not(.big) #zone{left:auto;top:auto;right:var(--inset);bottom:var(--inset);text-align:right;padding:0;max-width:25vw}
+#hud:not(.big) #zone strong{font-size:clamp(14px,1.7vw,29px);font-weight:800;letter-spacing:.035em;font-style:italic;padding-right:.15em}
+#hud:not(.big) #time{font:italic 700 clamp(10px,.98vw,16px) Arial,sans-serif;letter-spacing:.105em;color:#ffd7a3}
+#hud:not(.big) #notices{bottom:calc(var(--inset) + clamp(53px,4.8vw,80px));right:var(--inset)}
+#hud:not(.big) #pack:not(.opened){left:50%;transform:translateX(-50%);bottom:var(--inset);gap:.42em;font-size:clamp(8.5px,min(.96vw,1.62vh),15px)}
+#hud #pack :is(.pocket,.bagkey){
+ border-radius:0;clip-path:polygon(.57em 0,100% 0,100% calc(100% - .57em),calc(100% - .57em) 100%,0 100%,0 .57em);
+ background:linear-gradient(110deg,#081323ce,#071523ad)!important;outline:1px solid #55e6ff77;outline-offset:-1px;color:white
+}
+#hud #pack .pocket small{font-family:Consolas,monospace;font-weight:700;color:#b6f3ff}
+#hud #pack :is(.armed,.picked,.over,.pocket:hover,.pocket:focus-visible){outline:2px solid #6cf6df;outline-offset:-2px;background:linear-gradient(120deg,#146778,#0d3449)!important}
+#hud:not(.big) #hints{left:auto;right:var(--inset);bottom:calc(var(--inset) + clamp(41px,4.1vw,74px));max-width:26vw;transform:none;text-align:right;padding:0}
+#hud:not(.big) #tip{font:600 clamp(12px,1.12vw,18px)/1.85 "Microsoft YaHei",sans-serif;max-width:26vw}
+#hud:not(.big) :is(#tip,#hints) kbd{--hud-shadow:none;font:700 1em "Segoe UI","Microsoft YaHei",sans-serif;background:#ffe24a;color:#102334;border:0;border-radius:4px;box-shadow:none!important;text-shadow:none!important;filter:none!important;-webkit-text-stroke:0!important;padding:.11em .42em}
+#hud:not(.big) #reLine{bottom:calc(var(--inset) + var(--bar)*3.6 + 16px);color:white;font-weight:600;letter-spacing:.02em}
+#hud:not(.big) #speech b{color:#ffcfda}
+#hud:not(.big) #notices :is(#result,#trophy){background:linear-gradient(105deg,#2d223bdd,#162635d4)!important}
+#hud:not(.big):has(#feed:not([hidden])) #notices{bottom:auto;top:var(--inset)}
+#hud:not(.big):has(#feed:not([hidden])) #feed{top:35vh}
+#hud:not(.big):has(#feed:not([hidden])) #bulletin{top:calc(35vh + min(12.375vw,18vh))}
+
+
+#hud #pack.opened:has(.store){font-size:min(1.55vw,2.15vh,22px)}
+#pack section.store{width:56em}
+#pack .store main{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:2.5em;margin-top:1.2em}
+#pack .store h3{font-size:1.18em}
+#pack .store p{color:#a8cbcd;margin:.4em 0 .8em}
+#pack .store .pockets{display:grid;grid-template-columns:repeat(5,1fr);gap:.38em}
+#pack.opened .store .pocket{width:100%;height:auto;aspect-ratio:1}
+#pack .store .receipt{margin-top:1.2em;color:#6ef2cd}
+#pack .store .pocket:hover{border-color:#6ef2cd;background:#295563}
+
+#boosts{font-size:.83em;color:#fff;font-weight:700;line-height:1.6}
+#boosts i{display:inline-block;width:7em;height:.56em;border-radius:5px;vertical-align:middle}
+#activity{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);padding:.6em 1em;color:#fff;background:#102737dc;border-radius:9px;font:600 min(1.3vw,2.3vh) system-ui;text-align:center;pointer-events:none}
+#activity:empty{display:none}#activity progress{display:block;width:100%;height:.65em;margin-top:.5em;accent-color:#ffcb53}
 </style><section hidden id="archive"><button id="dismiss">返回　Esc</button><strong id="archTitle"></strong><div id="cards"></div></section>
 <script>/*bundle*/</script></html>
 

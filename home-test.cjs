@@ -17,4 +17,3 @@ for(let [width,height] of [[1120,528],[1536,720],[960,450],[768,360],[390,820]])
  }
 }
 }finally{await b.close()}})()
-

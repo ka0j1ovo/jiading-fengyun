@@ -1,9 +1,31 @@
 const pw=require('playwright-core'),assert=require('node:assert/strict'),fs=require('fs')
 const extra=`
 
+import {props as streetItems} from './movables.js'
 window.probe=()=>{
 const check=(v,n)=>{if(!v)throw Error(n)}
  reset();begun=active=true
+ for(const kind of ['bench','bin','locker','board','post','canopy']){
+  const a=streetItems.find(o=>o.kind===kind)
+  check(a?.parts.length,kind+' mesh')
+  const [x,z]=a.points[0],p=pt(x,z+1.88),dir=forward(0)
+  streetPhysics.hit(p,{speed:19},dir,.016)
+  check(a.moving&&a.flight>0,kind+' launch')
+  for(let i=0;i<240;i++)streetPhysics.step(1/60)
+  check(!a.moving&&a.z<z-.1,kind+' land')
+  check(obstacles.test(a.points[0][0],a.points[0][1],.05),kind+' grid')
+  if(a.ref)check(Math.abs(a.ref.z-a.home[1]-a.z+a.z0)<.001,kind+' interaction')
+  const saved=streetPhysics.save(),end=a.z
+  streetPhysics.restore()
+  check(a.z===a.z0,kind+' reset')
+  streetPhysics.restore(saved)
+  check(a.z===end,kind+' reload')
+  streetPhysics.restore()
+  streetPhysics.hit(p,{speed:1},dir,.016)
+  check(a.moving&&!a.flight,kind+' push')
+  streetPhysics.restore()
+ }
+ console.log('six furniture types OK')
  reset();crime(3);wanted(.02)
  const u=cops[0];u.out=true;u.p.root.visible=true;u.p.root.position.copy(player);const body=u.p.root
  casualty(u);check(u.p.root!==body&&body.visible&&!u.p.root.visible,'replacement')
@@ -42,3 +64,5 @@ const check=(v,n)=>{if(!v)throw Error(n)}
  assert.equal(errors.length,0)
  }finally{await b.close()}
 })()
+
+

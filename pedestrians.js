@@ -33,6 +33,7 @@ export function pets(cats,blocked){
    if(d>115&&!k.follow&&q.distanceToSquared(new V(k.x,0,k.z))<16)continue
    k.scared=Math.max(0,k.scared-dt)
    if(d<7&&(loud||driving&&Math.abs(driving.speed)>4))k.scared=1.4
+   if(k.feeding&&!k.scared)continue
    const flee=k.scared>0,follow=k.follow>0&&!driving,nap=!follow&&!flee&&(night>.68||rain||Math.sin(time*.105+i)>.89)
    const goal=flee?q.clone().sub(p).normalize().multiplyScalar(4).add(q):follow?p:new V(k.x+(nap?0:2.3*Math.sin(time*.33+i)),0,k.z+(nap?0:2*Math.cos(time*.44+i)))
    let pace=flee?5:follow?Math.min(6,d*.98):.91

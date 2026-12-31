@@ -15,4 +15,3 @@ for(let [width,height] of [[1366,768],[1120,710],[800,600]]){
  if(width===1120)await p.screenshot({path:'预览/右侧结算.jpg'})
 }
 }finally{await b.close()}})()
-

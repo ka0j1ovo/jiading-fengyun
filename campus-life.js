@@ -9,7 +9,7 @@ export function progressOf(life){
   ['探索室内地点',visits,3,'走到青色入口按 E，重复进入不累计','解锁 手枪'],
   ['成功脱离追捕',life.escapes,1,'甩开巡逻队，等所有星消失','解锁 冲锋枪'],
   ['走遍五处室内',visits,5,'宿舍、食堂、教学楼、图书馆、超市'],
-  ['累计漂移积分',life.drift,200,'驾车加速，转向时按住空格侧滑','解锁 步枪'],
+  ['累计漂移积分',life.drift,200,'驾车转弯时漂移累计积分','解锁 步枪'],
   ['累计恶名',life.evil,10,'触发通缉可积累恶名，消星后保留','解锁 火箭炮']
  ].map(([name,value,max,hint,reward])=>({name,value:Math.min(max,Math.floor(value)),max,hint,reward,done:value>=max}))
  const index=tasks.findIndex(t=>!t.done),next=tasks[index]
@@ -19,9 +19,9 @@ export function progressOf(life){
 }
 export function taskPanel(life,doors,button){
  const {tasks,index,next,level}=progressOf(life)
- const list=tasks.map((t,i)=>'<div class="objective '+(i===index?'now':t.done?'done':'')+'"><b>'+(t.done?'✓':'0'+(i+1))+'</b><div>'+t.name+'<span>'+t.value+' / '+t.max+'</span><progress max="'+t.max+'" value="'+t.value+'"></progress>'+(t.reward?'<small>奖励　'+t.reward+(level>=Number(t.reward[0])?'　已解锁':'')+'</small>':'')+'</div></div>').join('')
+ const list=tasks.map((t,i)=>'<div class="objective '+(i===index?'now':t.done?'done':'')+'"><b>'+(t.done?'✓':'0'+(i+1))+'</b><div>'+t.name+'<span>'+t.value+' / '+t.max+'</span><progress max="'+t.max+'" value="'+t.value+'"></progress>'+(t.reward?'<small>奖励　'+t.reward+(level>=[1,2,0,3,4][i]?'　已解锁':'')+'</small>':'')+'</div></div>').join('')
  const locations=doors.map(d=>(life.visited.includes(d.id)?'✓ ':'○ ')+d.name).join('　')
- return '<section class="journal"><strong>主线挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'Tab 绑定武器 · 1–5 快捷栏 · R 换弹 · 再按当前武器键收起')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+button('track',life.track===false?'显示追踪':'隐藏追踪')+'</div></section>'
+ return '<section class="journal"><strong>主线挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'Tab 绑定武器 · 1–5 快捷栏 · R 换弹 · 再按当前武器键收起')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+'</div></section>'
 }
 export const jobs=[
  ['向导','导','下一站去哪','你走过的地方我都记着。要我帮你找下一处入口吗？'],
@@ -44,7 +44,7 @@ export function service(id,life,car,cash,time){
  }
  if(id===2){
   const n=bag.filter(x=>x==='废书').length
-  if(!n)return result('你没有废书。找找地图里标着「拾」的地方，旧瓶要去东门回收站卖。')
+  if(!n)return result('你没有废书。试试翻找垃圾桶，旧瓶要去东门回收站卖。')
   life.bag=bag.filter(x=>x!=='废书')
   return result('收了 '+n+' 本，给你 '+n*18+' 元。',18*n)
  }

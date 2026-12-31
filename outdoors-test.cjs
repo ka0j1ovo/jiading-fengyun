@@ -28,8 +28,8 @@ window.outdoors=()=>{
  keys={KeyD:true};onkeydown({code:'KeyU'});let energy=life.energy
  for(let i=0;i<36;i++)control(1/90)
  check(energy===100&&player.x>start.x,'no dodge')
- reset();keys={};weather=1;simulation(.016);check(resident.umbrella?.visible,'umbrella')
- weather=0;simulation(.016);check(!resident.umbrella.visible,'clear')
+ reset();keys={};weather=1;surface.drops=1;simulation(.016);check(resident.umbrella?.visible,'umbrella')
+ weather=0;surface.drops=0;simulation(.016);check(!resident.umbrella.visible,'clear')
  const cat=catList[0];cat.follow=0;player.copy(cat.root.position);life.bag=['猫粮'];interact(cat,'cat');check(cat.follow>0,'feed')
  catStep(.02,time,player,false,false,0,true);check(cat.scared>0,'flight')
  reset();weather=0;time=1;lighting(player,time,weather)
@@ -59,9 +59,10 @@ try{
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
  await p.click('#start')
  for(let [key,label] of [['dusk','日落'],['night','夜色'],['weather','雨夜']]){
-  await p.keyboard.press('p');await p.click('[data-do='+key+']');await p.keyboard.press('p')
+  await p.keyboard.press('p');await p.click('[data-do=app-day]');await p.click('[data-do='+key+']');await p.keyboard.press('p')
   await p.waitForTimeout(780);await p.screenshot({path:'预览/'+label+'.jpg'})
  }
  assert.deepEqual(errors,[]);console.log('time and weather OK')
 }finally{await b.close()}
 })()
+

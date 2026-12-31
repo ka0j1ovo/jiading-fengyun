@@ -1,3 +1,5 @@
+import {medalArt} from './hud-layout.js'
+import {phaseNames} from './contact.js'
 import {items} from './inventory.js'
 const $=id=>document.getElementById(id)
 export const slotKey=i=>'jiading.slot'+(i||'')
@@ -12,16 +14,36 @@ export function validate(a){
  if(!object(l)||!index(a.room+1,6)||!index(a.seat+1,a.cars.length+1)||!index(a.style,5)||!index(a.weather,3)||!a.owned.every(x=>index(x,5))||!index(a.race+1,12))reject()
  for(const k of ['fridge','seconds','jobsDone','xp','energy','drift','escapes','evil','paint','tune'])if(l[k]!=null&&!num(l[k]))reject()
  for(const k of ['medals','done','friends','memories','travel','lastChase'])if(l[k]!=null&&!object(l[k]))reject()
- for(const k of ['locker','birdPhotos','collection'])if(l[k]!=null&&!Array.isArray(l[k]))reject()
+ for(const k of ['locker','birdPhotos'])if(l[k]!=null&&!Array.isArray(l[k]))reject()
  if(a.marker&&!vec(a.marker,3)||a.roomPos&&!vec(a.roomPos,3)||a.stolen&&!Array.isArray(a.stolen)||a.ruins&&(!Array.isArray(a.ruins)||a.ruins.length>2000||!a.ruins.every(i=>index(i,5000))))reject()
  if(l.travel&&!Array.isArray(l.travel.spots))reject()
- if(a.fishing&&!num(a.fishing.t)||a.chase&&!object(a.chase))reject()
+ const u=l.contact
+ if(u!=null&&(!object(u)||!phaseNames.includes(u.stage)||![u.t,u.hp,u.age].every(num)||u.t<0||u.age<0||u.hp<0||u.hp>250||u.track!=null&&!vec(u.track,3)||!index(u.line,16)||u.stage==='crash'&&!vec(u.origin,3)))reject()
+ if(l.contacts!=null&&!object(l.contacts)||l.skyQueue!=null&&(!Array.isArray(l.skyQueue)||l.skyQueue.length>4||!l.skyQueue.every(n=>Object.hasOwn(items,n))))reject()
+ const q=l.re001
+ if(q!=null){
+  if(!object(q)||!['ready','intro','chase','wait','argue','clue','reveal','watch','out','memory'].includes(q.phase)||
+   ![q.t,q.speed,q.seen].every(num)||!index(q.line,100)||!index(q.index,500)||!Array.isArray(q.poses)||q.poses.length!==8||!q.poses.every(v=>vec(v,3))||
+   !Array.isArray(q.route)||q.route.length>600||!q.route.every(v=>vec(v,2))||
+   (['out','memory'].includes(q.phase)?!['A','B','C','D','E'].includes(q.result):q.result!=null))reject()
+ }
+ if(l.milkDue!=null&&!index(l.milkDue,3)||l.tea!=null&&!num(l.tea))reject()
+ delete a.fishing;delete l.collection;delete l.nightFish
+ if(l.medals){delete l.medals[29];delete l.medals[64]}
+ if(a.chase&&!object(a.chase))reject()
  if(a.cats&&(!Array.isArray(a.cats)||!a.cats.every(v=>vec(v,4))))reject()
  if(a.loot&&(!Array.isArray(a.loot)||!a.loot.every(num)))reject()
  const retired=new Set(['香蕉皮','弹簧垫','烟雾球','水气球'])
  for(const key of ['bag','locker'])if(l[key])l[key]=l[key].filter(n=>!retired.has(n))
  if(Array.isArray(l.pockets))l.pockets=l.pockets.map(v=>Array.isArray(v)&&retired.has(v[0])?null:v)
  delete l.tossItem
+ if(l.vignettes!=null&&(!object(l.vignettes)||!Object.values(l.vignettes).every(v=>v===true)))reject()
+ if(l.earCase!=null&&(!object(l.earCase)||!index(l.earCase.person,5000)||!index(l.earCase.car,a.cars.length)))reject()
+ if(l.lapChat!=null&&!num(l.lapChat))reject()
+ if(l.field!=null&&(!object(l.field)||!Object.values(l.field).every(x=>num(x)||typeof x==='boolean')))reject()
+ if(l.effects!=null&&(!object(l.effects)||!Object.entries(l.effects).every(([k,e])=>['护盾','疾跑','耐力','省力'].includes(k)&&object(e)&&[e.left,e.capacity,e.value].every(v=>num(v)&&v>=0&&v<=120)&&e.value<=e.capacity)))reject()
+ if(l.searched!=null&&(!object(l.searched)||!Object.values(l.searched).every(num)))reject()
+ if(l.locker&&(!l.locker.every(n=>typeof n==='string'&&Object.hasOwn(items,n))||Object.keys(items).reduce((total,n)=>total+Math.ceil(l.locker.filter(v=>v===n).length/9),0)>30))reject()
  if(!l.bag.every(n=>typeof n==='string'&&Object.hasOwn(items,n))||Object.keys(items).reduce((total,n)=>total+Math.ceil(l.bag.filter(v=>v===n).length/9),0)>10)reject()
  if(l.pockets&&(!Array.isArray(l.pockets)||l.pockets.length!==10||!l.pockets.every(v=>v===null||Array.isArray(v)&&Object.hasOwn(items,v[0])&&index(v[1]-1,9))))reject()
  if(a.fallen&&(!Array.isArray(a.fallen)||a.fallen.length>15000||!a.fallen.every(v=>vec(v,3))))reject()
@@ -46,7 +68,13 @@ export function archive(api){
   all.forEach((a,i)=>{
    let d=document.createElement('article'),t=l.medals?.[a.id]
    d.className='medal '+(t?'earned':'')
+   if(!t&&['奇遇','支线','随机事件'].includes(a.group)){
+    d.innerHTML='<i style="font:700 2em system-ui;color:#bcd0d5">?</i><small>'+a.group+'　#'+(i+1)+'</small><h3>？？？</h3><p>解锁后揭晓</p>'
+    list.append(d)
+    return
+   }
    d.innerHTML='<i style="--tone:'+i*47%360+'">'+Array.from('✪☀♜✈♞♛♬☂⚡☯⚓✦♦☄❖♟✿★')[i%18]+'</i><small>'+a.group+'　#'+(i+1)+'</small><h3>'+a.name+'</h3><p>'+a.hint+'</p><progress value="'+(t?a.max:a.value)+'" max="'+a.max+'"></progress><p>'+(t?date(t):a.value+' / '+a.max)+'</p>'
+   d.firstElementChild.innerHTML=medalArt(a.id)
    list.append(d)
   })
  }

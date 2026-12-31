@@ -37,7 +37,7 @@ try{
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
  await p.click('#start');await p.keyboard.press('f');await p.waitForSelector('#speed strong')
  await p.waitForTimeout(900);await p.keyboard.press('c');await p.waitForSelector('body.cockpit')
- await p.keyboard.press('p');await p.click('[data-do=weather]');await p.keyboard.press('p')
+ await p.keyboard.press('p');await p.click('[data-do=app-day]');await p.click('[data-do=weather]');await p.keyboard.press('p')
  await p.waitForTimeout(1200);await p.screenshot({path:'预览/雨天驾驶.jpg'})
  await p.keyboard.press('b');assert(await p.locator('body.cockpit').count())
  await p.keyboard.press('f');await p.waitForSelector('body:not(.cockpit)')

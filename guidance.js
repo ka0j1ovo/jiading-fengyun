@@ -1,25 +1,20 @@
 import {T,V,$} from './campus.js'
 export function guidance(state){
- const {doors,depot,ramps,route,own,fleet,catList,resident,loot,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify}=state
- const categories=['全部','设施','载具','活动','人物','拾取']
+ const {doors,depot,ramps,route,own,fleet,catList,resident,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify}=state
+ const categories=['全部','设施',null,'活动']
  const colors=['#fff','#63ead5','#76caff','#ffc14a','#f8a6d7','#b9e46d']
- const shots=[['东侧看台',118,28],['北门花园',-139,-267],['联合图书馆',-120,-101],['大礼堂',63,195],['绿茵场',36,-94]]
+ const shots=[['田径场东侧',118,28],['北门花园',-139,-267],['联合图书馆',-120,-101],['大礼堂',63,195],['绿茵场',36,-94]]
  life.photos??=[];life.birdPhotos??=[]
  let filter=0,pins=[],visible=[],picked=''
  function places(){
   const a=[],add=(p,type,icon,label,help,col=colors[type])=>a.push({p,type,icon,label,help,col})
-  doors.forEach((d,i)=>add(d.p,1,['宿','餐','课','书','店'][i],d.name,'E 进入 · B '+d.action))
+  doors.forEach((d,i)=>add(d.p,1,['宿','餐','课','书','店'][i],d.name,'走入黄色门框，靠近设施互动'))
   for(const o of state.flock.sites)add(o.p,3,life.birdPhotos.includes(o.id)?'✓':'鸟',o.name+' · 观鸟','白天按 O 轻步靠近，镜头对准后按 K')
-  for(const q of state.lockers)add(q,1,'柜','快递柜','步行靠近按 E · 每日补给')
-  add(depot,1,'收','东门回收站','E 卖掉旧瓶和废书')
+  add(depot,1,'收','东门回收站','E 出售废品')
   add(route[0],3,'旗','环场计时赛','上车后按 G 开赛')
-  ramps.forEach((p,i)=>add(p,3,'跃',i?'西侧跳台':'东侧跳台','驾车加速冲过跳台'))
+  ramps.forEach((p,i)=>add(p,3,'跃',['东侧跳台','西侧跳台','东南施工斜板','西北施工斜板'][i],'驾车加速冲过跳台'))
   shots.forEach(([name,x,z],i)=>add(pt(x,z),3,life.photos.includes(i)?'✓':'拍',name+' · 摄影','步行到附近按 K 拍照',life.photos.includes(i)?'#9eb5b6':colors[3]))
-  for(const o of state.staff){if(o.dead)continue;const [title,icon,label]=state.jobs[o.role];add(o.p.root.position,4,icon,o.name+' · '+title,'E '+label)}
-  for(let o of fleet)if(o!==state.get().riding)add(o.root.position,2,o===own?'我':o.air?'飞':o.bus?'巴':o.bike?'骑':'车',o.name,o===own?'F 上车 · P 改装':'F 上车',o===own?'#ff595d':o.air?'#c095ff':colors[2])
-  for(let o of catList)if(!o.dead)add(o.root.position,4,'猫',o.name+' · '+o.mood,'E 喂猫粮或饭团')
-  for(let o of cops)if(o.v.root.visible)add((o.out?o.p:o.v).root.position,4,'警','巡逻队','注意追捕距离','#ff784b')
-  for(let o of loot)if(o.ready<=state.get().time)add(o.root.position,5,'拾',o.name,'E 拾取')
+  for(let o of cops)if(state.get().heat&&o.v.root.visible)add((o.out?o.p:o.v).root.position,4,'警','巡逻队','注意追捕距离','#ff784b')
   return a
  }
  function picture(){
@@ -47,7 +42,7 @@ export function guidance(state){
  function list(){
   let p=state.get().p
   visible=places().filter(a=>!filter?a.type!==5:a.type===filter).sort((a,b)=>dist(p,a.p)-dist(p,b.p))
-  $('filters').innerHTML=categories.map((t,i)=>'<button data-tab="'+i+'" class="'+(i===filter?'sel':'')+'">'+t+'</button>').join('')
+  $('filters').innerHTML=categories.map((t,i)=>!t?'':'<button data-tab="'+i+'" class="'+(i===filter?'sel':'')+'">'+t+'</button>').join('')
   $('destinations').innerHTML=visible.map((a,i)=>'<button data-idx="'+i+'"><i style="background:'+a.col+'">'+a.icon+'</i>'+a.label+'<span>'+Math.round(dist(p,a.p))+' m</span></button>').join('')
   $('destinations').scrollTop=0
  }
@@ -66,7 +61,7 @@ export function guidance(state){
  radar.addEventListener('click',e=>{let a=at(e);if(state.get().atlas&&a){e.stopImmediatePropagation();select(a)}},true)
  function paint(){state.redraw()}
  let wasMap=false
- function draw(){
+ function draw(highlights=[]){
   const {atlas,p,target,race}=state.get()
   if(atlas&&!wasMap){picked=null;filter=0;list();info(null)}
   wasMap=atlas
@@ -75,25 +70,47 @@ export function guidance(state){
    g.save();g.setLineDash([]);g.lineJoin="round";g.lineCap="round";g.strokeStyle='#ffcc55';g.lineWidth=4/scale;g.beginPath();g.moveTo(p.x,p.z);for(const node of state.directions(p,target))g.lineTo(node.x,node.z);g.lineTo(target.x,target.z);g.stroke();g.restore()
   }
   pins=[]
-  let entries=atlas?visible:places().filter(a=>dist(a.p,p)<94&&(a.type!==5||dist(a.p,p)<28)).sort((a,b)=>dist(a.p,p)-dist(b.p,p))
-  for(let a of entries){
-   let x=a.p.x,z=a.p.z
+  const priority=a=>a===picked?6:a.type===0?5:a.icon==='警'?4:a.icon==='我'?3:0
+  const entries=atlas?visible.slice():places().filter(a=>a.icon==='我'||a.icon==='警'||dist(a.p,p)<(a.type===5?28:94))
+  for(const [icon,q] of highlights)entries.push({p:q,type:0,icon,label:icon==='空'?'空中警力':'现场线索',help:'前往该位置',col:icon==='!'?'#76d5ff':'#ffbc53'})
+  entries.sort((a,b)=>priority(b)-priority(a)||dist(a.p,p)-dist(b.p,p))
+  const end=target?.clone()
+  if(end&&!atlas)end.sub(p).clampLength(0,95).add(p)
+  const groups=[]
+  for(const a of entries){
+   const group=!atlas&&!priority(a)&&dist(a.p,p)>24&&groups.find(b=>b.a.icon===a.icon&&dist(a.p,b.a.p)<r*2.45)
+   if(group)group.count++
+   else groups.push({a,count:1})
+  }
+  for(const {a,count} of groups){
+   const edge=!atlas&&dist(a.p,p)>89
+   const centre=edge?a.p.clone().sub(p).clampLength(0,89).add(p):a.p
+   let x=centre.x,z=centre.z
    if(atlas&&a.type===5&&!filter)continue
    let clear=false
    for(let j=0;j<120;j++){
     let radius=j?Math.ceil(j/12)*r*1.48:0,ang=j*2.4
-    x=a.p.x+Math.cos(ang)*radius;z=a.p.z+Math.sin(ang)*radius
-    if(Math.hypot(x-p.x,z-p.z)<r*1.9||(!atlas&&Math.hypot(x-p.x,z-p.z)>96)||pins.some(b=>Math.hypot(b.x-x,b.z-z)<r*2.08))continue
+    x=centre.x+Math.cos(ang)*radius;z=centre.z+Math.sin(ang)*radius
+    if((end&&Math.hypot(x-end.x,z-end.z)<r*2.15)||(atlas&&Math.max(Math.abs(x),Math.abs(z))>360)||Math.hypot(x-p.x,z-p.z)<r*1.9||(!atlas&&Math.hypot(x-p.x,z-p.z)>96)||pins.some(b=>Math.hypot(b.x-x,b.z-z)<r*2.08))continue
     clear=true;break
    }
    if(!clear)continue
-   pins.push({a,x,z})
-   if(x!==a.p.x){g.beginPath();g.moveTo(a.p.x,a.p.z);g.lineTo(x,z);g.strokeStyle=a.col;g.lineWidth=r*.14;g.stroke()}
+   pins.push({a,x,z,count,edge})
+   if(!edge&&(x!==a.p.x||z!==a.p.z)){g.beginPath();g.moveTo(a.p.x,a.p.z);g.lineTo(x,z);g.strokeStyle=a.col;g.lineWidth=r*.14;g.stroke()}
   }
-  for(let {a,x,z} of pins){
+  for(let {a,x,z,count,edge} of pins){
    let size=r*(atlas&&a===picked?1.3:1)
    g.beginPath();g.arc(x,z,size,0,Math.PI*2);g.fillStyle=a.col;g.fill();g.strokeStyle=a===picked?'white':'#102633';g.lineWidth=r*.17;g.stroke()
    g.fillStyle='#071e28';g.font='bold '+size*1.36+'px Microsoft YaHei';g.textAlign='center';g.textBaseline='middle';g.fillText(a.icon,x,z+size*.05)
+   if(count>1){
+    const u=x+size*.72,v=z-size*.67
+    g.fillStyle='#112d39';g.beginPath();g.arc(u,v,size*.57,0,Math.PI*2);g.fill()
+    g.font='bold '+size*.92+'px sans-serif';g.fillStyle='white';g.fillText(count,u,v)
+   }
+   if(edge){
+    g.save();g.translate(x,z);g.rotate(Math.atan2(a.p.z-p.z,a.p.x-p.x))
+    g.beginPath();g.moveTo(size*1.58,0);g.lineTo(size,-size*.45);g.lineTo(size,size*.45);g.fillStyle=a.col;g.fill();g.restore()
+   }
   }
  }
  let lastMode=null,expires=0
@@ -102,28 +119,26 @@ export function guidance(state){
   if(atlas){$('hints').textContent='';return}
   let main=[],extra=[]
   const add=(k,v,secondary=false)=>(secondary?extra:main).push('<kbd>'+k+'</kbd> '+v)
-  if(!riding&&room<0){const t=state.focusTarget();if(t)add(t.key||'E',t.label)}
+  const targets=state.focusTargets()
+  for(const key of ['E','F'])if(targets[key])add(key,targets[key].label)
   if(state.get().focused){
-   add('K','自由随拍');if(state.get().seat)add('E','起身')
+   add('K','自由随拍');if(state.get().seat)add('F','起身')
   }else if(state.get().seat){
-   add('E','起身');add('右键','聚焦随拍',true);add('C','切换视角',true)
-  }else if(room>=0){add('B',doors[room].action);add('E','离开');add('WASD','室内走动',true)}
+   add('F','起身');add('右键','聚焦随拍',true);add('C','切换视角',true)
+  }else if(room>=0){add('Tab','背包',true)}
   else if(riding){
    const fast=Math.abs(riding.speed)>3||p.y>2
    add('F',fast?'跳车 · 可能受伤':'下车')
-   if(riding.air){add('空格','上升');add('Shift','下降')}
+   if(riding.air){add('Shift','下降')}
    else if(riding.bike)add('X','翘头')
-   else add('空格',combo?'漂移 +'+Math.floor(combo):'手刹漂移')
    add('G',race>=0?'取消计时':'环场计时',true)
    if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
-   if(riding.damage>0)add('P','维修',true)
+   
    add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
    
    const {vault,winded}=state.get()
    
-   if(vault)add('空格','翻越中')
-   else if(state.benchAhead())add('空格','翻越长椅')
    if(winded)add('Shift','体力恢复中',true)
    const bird=state.birdView()
    if(bird&&!bird.night){
@@ -135,19 +150,21 @@ export function guidance(state){
    if(weapon){add('右键','聚焦',true)}
    if(heat||weapon)add('左键','攻击',true)
    if(unlock())add('1–5','快捷栏 · 再按收起',true);if(weapon)add('R','换弹',true)
-   if(!extra.length){add('WASD','走动',true);add('Shift','切换跑步',true);add('空格','跳',true);add('C','视角',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
+   if(!extra.length){add('Shift','切换跑步',true);add('C','视角',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
   }
   if(riding)extra.unshift(...main.splice(1))
   if(main.length>3){const page=Math.floor(time/4)%Math.ceil(main.length/3);main=main.slice(page*3,page*3+3)}
   const primary=main.join('<br>')
   if($('tip').innerHTML!==primary)$('tip').innerHTML=primary
-  let all=[...extra];if(all.length<=2)all.push('<kbd>M</kbd> 地图','<kbd>P</kbd> 手机')
-  if(all.length>4){const from=Math.floor(time/4)%Math.ceil(all.length/4)*4;all=all.slice(from,from+4)}
+  if(room<0&&extra.length<=1)extra.push('<kbd>M</kbd> 地图')
+  const from=Math.floor(time/4)%Math.ceil(extra.length/3)*3
+  const all=extra.slice(from,from+3)
+  all.push('<kbd>P</kbd> 手机')
   const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().winded,!!talker()].join('/')
   if(lastMode!==mode){lastMode=mode;expires=performance.now()+9200}
   const pref=$('hintMode').value
   const show=pref==='always'||(pref==='auto'&&(main.length>0||performance.now()<expires||room>=0||heat||state.get().focused))
-  const secondary=show?all.join('　'):''
+  const secondary=show?all.join('　'):pref==='auto'?'<kbd>P</kbd> 手机':''
   if($('hints').innerHTML!==secondary)$('hints').innerHTML=secondary
  }
  return {draw,tips,picture}

@@ -1,19 +1,26 @@
 import {Vector3,MathUtils} from 'three'
 const {clamp,damp,lerp}=MathUtils
 
-export function seatNearby(p,benches,blocked){
+export function seatNearby(p,benches,blocked,occluded=()=>false){
+ let best=null,nearest=Infinity
  for(const b of benches){
-  const dx=p.x-b.x,dz=p.z-b.z
-  if(dx*dx+dz*dz>2.5)continue
-  const front=dx*b.tz-dz*b.tx,along=dx*b.tx+dz*b.tz
-  if(front<.46||Math.abs(along)>.92)continue
-  const offset=clamp(along,-.34,.34)
+  if(b.moving)continue
+  const dx=p.x-b.x,dz=p.z-b.z,front=dx*b.tz-dz*b.tx,along=dx*b.tx+dz*b.tz
+  // Distance to the full seat edge, not just the centre of the cushion.
+  const d=front**2+Math.max(0,Math.abs(along)-.8)**2
+  if(d>2.25**2||d>=nearest||Math.abs(along)>2.05||front<-.55)continue
+  const offset=clamp(along,-.46,.46)
   const center=new Vector3(b.x+b.tx*offset,0,b.z+b.tz*offset)
-  const stand=center.clone().add(new Vector3(b.tz,0,-b.tx))
-  if(blocked(stand.x,stand.z,.29))continue
-  return {center,stand,from:p.clone(),yaw:Math.atan2(b.tz,b.tx),progress:0,blend:0,leaving:false}
+  if(occluded(p,center))continue
+  for(const side of [0,-.46,.46]){
+   const stand=center.clone().add(new Vector3(b.tz+side*b.tx,0,-b.tx+side*b.tz))
+   if(blocked(stand.x,stand.z,.29))continue
+   nearest=d
+   best={center,stand,from:p.clone(),yaw:Math.atan2(b.tz,b.tx),progress:0,blend:0,leaving:false}
+   break
+  }
  }
- return null
+ return best
 }
 export function sitPose(seat,hero,dt,time){
  const v=seat.progress=clamp(seat.progress+(seat.leaving?-1:1)*dt/.68,0,1)

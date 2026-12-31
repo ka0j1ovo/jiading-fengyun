@@ -1,5 +1,5 @@
 // Sample the actual campus polylines, connecting nearby samples at junctions.
-export function network(roads){
+export function network(roads,closures){
  const nodes=[],cells=new Map(),size=3
  function join(a,b){
   const weight=Math.hypot(a.x-b.x,a.z-b.z)
@@ -27,18 +27,19 @@ export function network(roads){
   return result
  }
  // Reverse shortest-path tree remains valid while the destination stays put.
- let end,via=new Map()
+ let end,via=new Map(),revision=-1
  return (p,q)=>{
   if(Math.hypot(p.x-q.x,p.z-q.z)<12)return []
   let start=nearest(p),goal=nearest(q)
-  if(goal!==end){
+  if(goal!==end||revision!==closures?.revision){
+   revision=closures?.revision
    via.clear();end=goal
    const costs=new Map([[goal,0]]),queue=new Set([goal])
    while(queue.size){
     let min=Infinity,current
     for(let a of queue)if(costs.get(a)<min){min=costs.get(a);current=a}
     queue.delete(current)
-    for(let [a,len] of current.links)if(!costs.has(a)||min+len<costs.get(a)){
+    for(let [a,len] of current.links)if((!costs.has(a)||min+len<costs.get(a))&&!closures?.closed(a.x,a.z,1.18)){
      costs.set(a,min+len);via.set(a,current);queue.add(a)
     }
    }

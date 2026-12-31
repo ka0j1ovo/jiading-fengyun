@@ -1,3 +1,4 @@
+import {materialHit,collisionAudio,reloadClip} from './foley.js'
 import {dispatch} from './dispatch.js'
 import {broadcast} from './live.js'
 import {mayhem} from './mayhem.js'
@@ -14,7 +15,8 @@ import {streetscape} from './streetscape.js'
 import {effects,fracture} from './effects.js'
 import {seatNearby,sitPose,walkingView} from './walking-view.js'
 import {crossing,vaultStep,startle,crowdResponse} from './on-foot.js'
-import {benches} from './district.js'
+import {movableWorld,props} from './movables.js'
+import {benches,sites} from './district.js'
 import {daylight} from './atmosphere.js'
 import {pets,streetLife} from './pedestrians.js'
 const lighting=daylight()
@@ -27,20 +29,25 @@ import {car,person} from './actors.js'
 import {drive,ease,clock,streets} from './motion.js'
 import {district,dashboard,roadMarks,furniture} from './district.js'
 import {ambience} from './sound.js'
-import {paintRoads,contact} from './avenue.js'
-paintRoads();const shadowPass=contact()
+import {paintRoads,contact as contactShadows} from './avenue.js'
+paintRoads();const shadowPass=contactShadows()
 const paved=streets(data.roads),physics=clock(),dash=dashboard(),track=roadMarks(),velocity=new V()
 let transition=null,impact=0,sound,landing=0,stride=0,boom=0
 const sin=Math.sin,cos=Math.cos,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),wrap=x=>Math.atan2(sin(x),cos(x))
 const pt=(x,z)=>new V(x,0,z),forward=a=>pt(sin(a),-cos(a))
+import {loadStudent,alignWeapon} from './student-animation.js'
+import {gestures} from './handoff.js'
 const hero=student(),player=hero.root.position
+const handoff=gestures(()=>time,()=>room,()=>materialHit('bounce_small',.15))
+const clipsReady=loadStudent(hero).catch(error=>{console.warn('GLB 加载失败，使用原骨骼',error);return []})
 const fleet=[[131.5,32,0,0xffa818,'琥珀 GT'],[16,-108.65,pi/2,0x2bb2af,'青岚'],[-119,-134,0,0xef4833,'赤焰'],[130,169,0,0xe4e6dc,'白鹭'],[-62,-184.5,pi/2,0x8d6ae9,'紫电']].map(a=>car(...a))
 fleet.push(cycle(127.5,40,0),cycle(131.8,44,0,true),shuttle(129.5,103,0))
 const slots=fleet.map(o=>[o.root.position.clone(),o.yaw])
+import {closures,airspace} from './world-paths.js'
 const campus=data.boundary,blocks=data.buildings.map(o=>{
  let p=o.g[0],xs=p.map(v=>v[0]),zs=p.map(v=>v[1])
  let l=Math.min(...xs),u=Math.min(...zs),h=Math.max(...xs),b=Math.max(...zs)
- return {p,l,u,h,b,name:o.name,center:pt((l+h)/2,(u+b)/2)}
+ return {p,l,u,h,b,roof:parseFloat(o.t?.height)||3.6*(parseFloat(o.t?.['building:levels'])||5),name:o.name,center:pt((l+h)/2,(u+b)/2)}
 })
 function within(x,z,p,pad=0){
  let yes=false
@@ -56,6 +63,9 @@ import {obstacleGrid,cameraGrid} from './proximity.js'
 import {roadside} from "./roadside.js"
 const obstacles=obstacleGrid()
 obstacles.add(trees,.16)
+const roads=closures(),flight=airspace(blocks)
+roads.blocked=blocked
+const pedBlocked=(x,z,pad)=>roads.closed(x,z,pad)||blocked(x,z,pad)
 let patrol
 function blocked(x,z,pad,skip=null){
  if(patrol?.collision(x,z,pad,skip))return true
@@ -71,7 +81,7 @@ function blocked(x,z,pad,skip=null){
  return false
 }
 district(paved,blocked);obstacles.add(furniture,.32)
-const lockers=[],bakeShadows=streetscape(blocks,benches,blocked,obstacles,lockers),fx=effects()
+const lockers=[],bakeShadows=streetscape(blocks,sites,blocked,obstacles,lockers),fx=effects()
 const route=[[130,24],[130,-66],[129,-158],[83,-158],[33,-158],[32,-58],[31,60],[81,60],[130,59],[130,24]].map(a=>pt(...a))
 const walkers=[],colors=[0xbf543f,0xeaa034,0x477fac,0x367556,0xd5d1b1,0x934e76]
 for(let [j,road] of data.roads.slice(0,20).entries()){
@@ -131,7 +141,8 @@ function yieldTo(o,p,axis,range){
  }
 }
 function driveTraffic(dt){
- moveTraffic(roadPath,traffic,fleet.concat(cops.filter(u=>u.v.root.visible).map(u=>u.v),patrol.gates.filter(g=>g.root.visible&&!g.bars.some(b=>b.broken)).map(g=>({root:g.root,speed:0,yaw:0}))),folks,pos(),weather===1,dt)
+ roads.update(patrol.gates,[...traffic,...fleet,...cops.map(u=>u.v)])
+ moveTraffic(roadPath,contact.lifting?traffic.filter(o=>o.root!==contact.lifting):traffic,fleet.concat(cops.filter(u=>u.v.root.visible).map(u=>u.v),patrol.gates.filter(g=>g.root.visible&&!g.bars.some(b=>b.broken)).map(g=>({root:g.root,speed:0,yaw:0}))),folks,pos(),surface.drops>.18,dt,roads)
  for(let car of traffic)if(car.pace<3&&time>(car.yieldAt||0)){
   car.yieldAt=time+.68
   const axis=forward(car.yaw)
@@ -147,13 +158,15 @@ own.body.traverse(m=>{if(m.material?.color.getHex()===paints[0]){m.material=m.ma
 function repaint(){own.body.traverse(m=>{if(m.userData.paint)m.material.color.set(paints[life.paint])});own.top=26+life.tune*3}
 function headline(t){life.news=t;notify(t)}
 function crime(n){heat=clamp(Math.ceil(heat)+n,1,5);lastCrime=time;live.start(stars());escape=0;life.evil+=n*2;flashing=.6}
-function harm(n,cause){
+import {hitFlash} from './feedback.js'
+function harm(n,cause,source){
  if(seat)seat.leaving=true
  if(film)return
- life.hp=Math.max(0,life.hp-Math.ceil(n));hurtAt=time;flashing=.5;beep(86,.18)
+ if(n>0)hitFlash($('hud'),pos(),camYaw,n,source)
+ life.hp=Math.max(0,life.hp-absorb(life,'护盾',Math.ceil(n)));hurtAt=time;flashing=.5;beep(86,.18)
  if(!life.hp)cut(cause||'体力不支')
 }
-function cut(text){fishing=alarm=null;
+function cut(text){rideStories.end();scenes.stop();field.stop();rummage=null;handoff.clear();request.clear(time);director.interrupt();alarm=null;
  footReset()
  
  if(film)return
@@ -177,15 +190,22 @@ function occluded(p,q){
  }
  return false
 }
-const heli=airWatch(),live=broadcast(life)
+const heli=airWatch(flight),live=broadcast(life,flight)
 patrol=dispatch(cops,blocked,dist,forward)
-function vehicles(){return [...fleet,...traffic,...cops.filter(u=>u.v.root.visible).map(u=>u.v)]}
+function playBlast(p,level=1){
+ if(!ctx||!sound)return
+ const here=pos(),d=p.distanceTo(here)
+ if(d>160)return
+ const pan=((p.x-here.x)*cos(camYaw)+(p.z-here.z)*sin(camYaw))/Math.max(1,d)
+ guns.play(ctx,sound.fx,4,level/(1+d*.043),false,pan,d/343,d>45||occluded(here,p))
+}
+function vehicles(){return [...re.extraVehicles(),...fleet,...traffic,...cops.filter(u=>u.v.root.visible).map(u=>u.v)]}
 const chaos=mayhem(fx,dist,(kind,v)=>{
  if(kind==='fire'){if(v===riding)notify('车辆起火！按 F 跳车');return}
  live.event('blasts','车辆爆炸 · 请远离火场')
  const p=v.root.position,d=dist(pos(),p)
- if(d<55){guns.play(ctx,sound?.fx,4,.89/(1+d*.06));sample('impactMetal_heavy_000',.7/(1+d*.08));impact=Math.max(impact,.73/(1+d*.18))}
- if(d<9&&!occluded(p,pos()))harm((1-d/9)*105,'爆炸中倒下')
+ playBlast(p);if(d<55){sample('impactMetal_heavy_000',.7/(1+d*.08));impact=Math.max(impact,.73/(1+d*.18))}
+ if(d<9&&!occluded(p,pos()))harm((1-d/9)*105,'爆炸中倒下',p)
  for(const o of [...folks,...cops])if(o.p.root.visible&&!o.down&&dist(o.p.root.position,p)<7&&!occluded(p,o.p.root.position))casualty(o)
  for(const k of catList)if(dist(p,k.root.position)<6&&!occluded(p,k.root.position))casualty(k)
 })
@@ -194,7 +214,7 @@ function vehicleHit(v,damage){
  v.damage=Math.min(100,(v.damage||0)+damage)
  if(v.damage>=80&&chaos.fire.has(v)&&v.damage>=100)chaos.fire.get(v).left=Math.min(.65,chaos.fire.get(v).left)
 }
-let airborneSight=false,rotorAt=0,pulseAt=0,previousStars=0
+let airborneSight=false,pulseAt=0,previousStars=0
 function returnFire(u,origin,air,n,dt){
  u.cool=(u.cool??1.3)-dt
  if(u.cool>0||film)return
@@ -205,11 +225,11 @@ function returnFire(u,origin,air,n,dt){
  const miss=Math.sqrt(Math.random())*radius,theta=Math.random()*2*pi
  end.x+=miss*cos(theta);end.z+=miss*sin(theta)
  guns.tracer(a,end,0xff7050,135)
- guns.play(ctx,sound?.fx,0,air?.08:.13)
+ guns.play(ctx,sound?.fx,0,air?.08:.13,true)
  if(miss<(riding?1.35:.85)){
   fx.burst(end,'impact')
   if(riding)vehicleHit(riding,3)
-  if(time-hurtAt>.39&&(!riding||riding.bike||riding.damage>60))harm(riding&&!riding.bike?3:n+2,'追捕中中弹倒下')
+  if(time-hurtAt>.39&&(!riding||riding.bike||riding.damage>60))harm(riding&&!riding.bike?3:n+2,'追捕中中弹倒下',a)
  }else{end.y=.04;fx.burst(end,'impact')}
 }
 function patrolCopy(p,yaw){
@@ -227,6 +247,7 @@ function seize(u){
 }
 function wanted(dt){
  const n=stars()
+ aerial.step(dt,n)
  live.update(dt,n,pos(),riding,velocity.length(),escape>0)
  patrol.aerial(live.watching?live.camera:null)
  patrol.update(n,pos(),riding?riding.yaw:camYaw,time,dt)
@@ -234,11 +255,11 @@ function wanted(dt){
   if(n||previousStars)beep(n>previousStars?780:n?470:330,.17)
   previousStars=n
  }
- airborneSight=heli.update(dt,n===5,pos(),walls)
- if(n===5){
+ airborneSight=!aerial.down&&heli.update(dt,n===5,pos(),walls)
+ if(n===5&&!aerial.down){
   if(!heli.announced)headline('空中增援抵达');heli.announced=true
   if(airborneSight)returnFire(heli,heli.root.position,true,n,dt)
-  if(time>=rotorAt){sound?.hit(75,.09,.12);rotorAt=time+.13}
+
  }else{heli.cool=1.2;heli.announced=false}
  let closest=999
  for(let [i,u] of cops.entries()){
@@ -281,6 +302,7 @@ function wanted(dt){
     a=Math.atan2(pos().x+lead.x-p.x,p.z-pos().z-lead.z)
    }
   }
+  if(!u.out&&d>6)a=roads.patrol(u,p,a,time,blocked)
   if(riding&&!u.out&&!hidden&&d<4.65&&d>3.8&&n>=3&&Math.abs(riding.speed)>10&&time>(life.pitUntil||0)&&time>(u.ramAt||0)){
    const back=p.clone().sub(pos())
    if(back.dot(forward(riding.yaw))<-2.2&&Math.abs(back.dot(forward(riding.yaw+pi/2)))>.45){
@@ -339,10 +361,17 @@ for(let [i,o] of [special(false),special(true)].entries()){
  let p=(i?[[168,113],[130,-212],[33,-190]]:[[130,84],[130,139],[181,113]])[Math.floor(Math.random()*3)]
  o.root.position.set(p[0],0,p[1]);fleet.push(o);slots.push([o.root.position.clone(),0])
 }
-const ramps=[pt(129.7,-103),pt(32,-38)]
-for(let p of ramps){let a=block(s,p.x,.14,p.z,2.45,.17,3.25,0x425365);a.rotation.x=p.x>100?.13:-.13;block(s,p.x,.27,p.z,2.43,.07,.17,0xffad26)}
+const ramps=[pt(129.7,-103),pt(32,-38),pt(130,2),pt(32,-114)]
+for(const p of ramps){
+ const slope=group(s,p.x,.295,p.z);slope.rotation.x=p.x>100?.13:-.13
+ block(slope,0,0,0,2.45,.15,4.2,0x425365)
+ for(const side of [-1,1]){
+  block(slope,side*1.17,.081,0,.095,.016,4.2,0xffbe31)
+  for(let j=-1;j<=1;j++)block(slope,side*.44,.092,j*.93,1.09,.02,.14,0xffb734).rotation.y=side*(p.x>100?-.55:.55)
+ }
+}
 const npcs=walkers
-walkers.forEach((o,i)=>Object.assign(o,{id:i,name:['小陆','阿宁','小程','林同学','阿哲','小余'][i%6]+(i+1),down:0,emotion:'平静',until:0}))
+walkers.forEach((o,i)=>Object.assign(o,{id:i,name:['小陆','阿宁','小程','林同学','阿哲','小余','许同学','阿禾','季同学','小满','小邵','陈同学','小杨','小唐','安安','周同学','小乔','阿扬','小齐','苏同学','阿遥','小溪','阿梓','晓晓','阿青','李同学','小卢','吴同学'][i%28],down:0,emotion:'平静',until:0}))
 const resident={p:person(0xbf552e,0x263755),id:98,name:'小嘉',down:0,emotion:'好奇',until:0}
 resident.p.root.position.set(127,0,30)
 resident.role=0
@@ -355,7 +384,7 @@ for(const [role,name,x,z,color] of [[1,'阿岑',134,38,0xe6a134],[2,'林墨',-13
  }
  staff.push(o)
 }
-walkers.forEach((o,i)=>o.role=i%jobs.length)
+
 const folks=[...staff,...walkers]
 for(const o of staff){
  o.home=o.p.root.position.clone()
@@ -375,14 +404,14 @@ let seat=null
 const lens=walkingView()
 function availableSeat(){
  if(seat||riding||room>=0||heat||vault||roll||transition||player.y>0)return null
- return seatNearby(player,benches,blocked)
+ return seatNearby(player,benches.filter(b=>!daily.occupied(b)),blocked,occluded)
 }
 function rest(){
  if(seat){seat.leaving=true;return}
  if(heat)return notify('先摆脱追捕再休息')
  seat=availableSeat()
- if(!seat)return notify('靠近长椅正面按 E 休息')
- quiet=false;stride=0;velocity.setScalar(0)
+ if(!seat)return notify('靠近长椅按 F 休息')
+ quiet=runMode=false;stride=0;velocity.setScalar(0)
  punch=weapon=0;keys={};lens.release()
 }
 let quiet=false,vault=null,winded=false
@@ -411,58 +440,144 @@ function birdView(){
  return {site,ready:!site.flight&&d<8&&screen.z<1&&screen.z>0&&Math.abs(screen.x)<.83&&Math.abs(screen.y)<.94,night:surface.night.value>.82}
 }
 const catStep=pets(catList,blocked)
-const loot=[]
-function item(x,z,name){
- let root=group(s,x,0,z);block(root,0,.28,0,.347,.516,.344,name==='旧瓶'?0x34abb2:name==='饭团'?0xfceebc:0xc257cb,.058)
- block(root,0,.46,0,.355,.061,.35,0xffd452)
- loot.push({root,name,ready:0})
+const containers=props.filter(a=>a.kind==='bin'||a.kind==='locker')
+let rummage=null
+const dayNumber=()=>Math.floor((time+320)/960)
+function beginSearch(body){
+ if(rummage||body.moving)return
+ const id=body.kind+':'+body.x0.toFixed(2)+','+body.z0.toFixed(2)
+ if(life.searched?.[id]===dayNumber())return notify('今天已搜过，明天再来')
+ const bin=body.kind==='bin'
+ const pool=['饭团','猫粮','矿泉水','面包','牛奶']
+ const name=bin?rubbish():pool[Math.floor(Math.random()*pool.length)]
+ if(!canTake(life,name))return notify('背包已满 · 去 2 号宿舍储物柜存放')
+ velocity.setScalar(0);rummage={body,id,name,start:time,from:player.clone()}
+ angle=Math.atan2(body.x-player.x,player.z-body.z);hero.root.rotation.y=-angle
+ handoff.play('search',body.kind)
 }
-item(128,32,'猫粮');item(129,38,'旧瓶')
-for(let j=0;j<65;j++){
- let pts=data.roads[j%20].g[0],p=pt(...pts[0]).lerp(pt(...pts.at(-1)),Math.random())
- if(!blocked(p.x,p.z,.18))item(p.x,p.z,['旧瓶','旧瓶','废书','猫粮','饭团','废书','旧瓶','饭团'][j%8])
+function searchStep(){
+ if(!rummage)return
+ const {body,id,name,start,from}=rummage
+ if(body.moving||room>=0||film||riding||vault||seat||firing||player.distanceTo(from)>.55||contact.locked()||Math.hypot(body.x-player.x,body.z-player.z)>2.65){
+  rummage=null;handoff.clear();return
+ }
+ if(time-start<2)return
+ rummage=null
+ if(take(name,new V(body.x,body.kind==='bin'?.85:1.18,body.z))){
+  (life.searched??={})[id]=dayNumber()
+  if(treasure[name]?.[0]>=120){notify('稀有发现 · '+name+'　¥'+treasure[name][0]);beep(912,.34);life.rareFind=1}
+ }
 }
-block(s,219,1,116,4,2,1.7,0x20815c);block(s,219,2.06,116,4.15,.15,1.8,0xffb634)
+block(s,219,.9,116,4,1.8,1.7,0x20815c)
+block(s,219,1.81,116,3.95,.04,1.65,0x102b2b)
+for(const d of [-1,1]){
+ block(s,219,1.96,116+d*.79,4.12,.34,.16,0xffb634)
+ block(s,219+d*1.96,1.96,116,.16,.34,1.48,0xffb634)
+}
 const closeTo=(list,r)=>list.filter(a=>a.root.visible&&dist(a.root.position,player)<r).sort((a,b)=>dist(a.root.position,player)-dist(b.root.position,player))[0]
 function talker(){return folks.filter(o=>o.p.root.visible&&!o.down&&dist(o.p.root.position,player)<3.9).sort((a,b)=>dist(a.p.root.position,player)-dist(b.p.root.position,player))[0]}
-function take(name){if(!canTake(life,name)){notify('背包已满 · 东门回收');return false}life.bag.push(name);notify('获得 '+name);return true}
+function take(name,point){if(!canTake(life,name)){notify('背包已满 · 可到 2 号宿舍右侧储物柜存放');return false}life.bag.push(name);handoff.play(point&&point.y<.6?'pick':'receive',name,{point});notify('获得 '+name);return true}
 // The prompt and the action use the same camera ray and candidate ranking.
-function focusTarget(){
- if(room>=0||riding||seat||transition||vault)return
- if(fishing)return {label:'收竿',run:action}
+import {fieldWorld} from './field.js'
+const field=fieldWorld({life,player,props,cat:catList[0].root,time:()=>time,blocked,notify,beep,earn:n=>cash+=n,
+ cats:catList,
+ listen:p=>{
+  for(const o of walkers){
+   const q=o.p.root.position
+   if(dist(q,p)>18||o.asking||o.dead||o.down||o.scripted||o.angry||o.errand)continue
+   o.pause=4;o.watch=null;o.p.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
+  }
+ },
+ chirp:(i,k,v)=>{if(ctx)syllable(ctx,i,String.fromCharCode(21550+k),v*.32*Number($('vol').value)*Number($('ambientVol').value))},
+ space:()=>layout(life).some(v=>!v),
+ danger:()=>heat||film||contact.locked()||riding||room>=0,
+ take:n=>{
+  if(!canTake(life,n)){notify('背包已满 · 请先腾出空间');return false}
+  life.bag.push(n);return true
+ },
+ show:n=>handoff.play('show',n),
+ prepare:fish=>{
+  keys={};weapon=reload=reloading=punch=0;firing=false;velocity.setScalar(0);first=false;lens.release();handoff.clear()
+  if(fish){angle=camYaw=pi;hero.root.rotation.y=-pi;pitch=.19}
+ }
+})
+obstacles.add([-.68,0,.68].map(dx=>[field.station.p.x+dx,field.station.p.z]),.4)
+import {littleScenes} from './street-scenes.js'
+import {rides} from './rides.js'
+const rideStories=rides({hero,player,life,dist,beep,bicycle:fleet[5],vehicle:()=>riding,
+ free:()=>room<0&&!film&&!transition&&!heat&&race<0&&!field.special&&!contact.live()&&!re.talking()&&!street.focus&&!scenes.active,
+ ok:()=>room<0&&!film&&!heat&&!transition&&!contact.live(),
+ face:p=>{angle=Math.atan2(p.x-player.x,player.z-p.z);hero.root.rotation.y=-angle},
+ voice:(i,ch)=>{if(ctx)syllable(ctx,i%6,ch,.72*Number($('vol').value)*Number($('actionVol').value))},
+ mount:v=>{riding=v;hero.root.visible=true;velocity.setScalar(0);stride=vy=0;hero.root.rotation.set(0,0,0);if(v){player.copy(v.root.position);camYaw=v.yaw;look=0}},
+ reward:id=>{if(id===5){cash+=80;life.batteryDay=Math.floor((time+320)/960)+1;notify('两分二十秒 · 车费 ¥80 · 明日旧电池三倍价')}else notify('麻烦你往旁边坐坐 · 钥匙已找回');autosave=61}})
+const scenes=littleScenes({hero,player,life,dist,beep,blocked,benches,folks,cars:fleet,depot,
+ seat:()=>seat,vehicle:()=>riding,save:()=>{autosave=61},
+ free:()=>!rideStories.active&&room<0&&!film&&!transition&&!heat&&!field.special&&!contact.live()&&!re.talking()&&!street.focus&&!vault&&!rummage,
+ wall:(p,d,len)=>wallDistance(new T.Ray(p,d),len),
+ pier:()=>[-32,0,42].some(x=>dist(player,pt(x,242.77+(x+60.7)*75.95/155.46))<6),
+ face:p=>{angle=Math.atan2(p.x-player.x,player.z-p.z);hero.root.rotation.y=-angle},
+ show:n=>handoff.play('show',n),give:npc=>handoff.play('give','耳机',{npc}),
+ voice:(i,ch)=>{if(ctx)syllable(ctx,i,ch,.72*Number($('vol').value)*Number($('actionVol').value))},
+ card:field.card,reserve:field.reserve,collect:field.collect,rain:()=>surface.drops>.18})
+function focusTargets(){
+ if(field.special)return {}
+ if(rummage)return {E:{label:'翻找中 · '+Math.max(0,2-time+rummage.start).toFixed(1)+' 秒',run:()=>{}}}
+ const targets={}
+ if(room>=0)return indoorTargets()
+ if(seat||transition||vault)return targets
  const ray=new T.Ray(c.position,c.getWorldDirection(new V())),wall=wallDistance(ray,14)
- let best,score=Infinity
- function offer(p,h,r,range,label,run,key='E'){
-  if(dist(player,p)>range)return
+ // Aim breaks ties within a key. A reachable action never requires a ray hit.
+ function choose(key,label,run,score,person){
+  if(!targets[key]||score<targets[key].score)targets[key]={key,label,run,score,person}
+ }
+ const nearby=contact.action()
+ if(nearby)choose('E',...nearby,-1)
+ re.aim(t=>{
+  choose('E',t.label,t.run,t.score)
+  if(!riding&&t.v&&!life.re001?.result&&dist(player,t.v.root.position)<4.8)
+   choose('F','骑走',()=>board(t.v),t.score)
+ })
+ if(riding)return targets
+ function offer(p,h,r,range,label,run,key='E',person){
+  const distance=dist(player,p)
+  if(distance>range||occluded(player,p))return
   const a=p.clone(),b=p.clone(),hit=new V()
   a.y+=Math.min(h*.5,r);b.y+=Math.max(h*.5,h-r)
   const miss=Math.sqrt(Math.max(0,ray.distanceSqToSegment(a,b,hit))),depth=hit.distanceTo(c.position)
-  if(!depth||depth>wall+r||miss>r+depth*.055)return
-  const rank=Math.max(0,miss-r)/depth+miss/depth*.26+depth*.002
-  if(rank<score){score=rank;best={label,run,key}}
+  const aimed=depth>.01&&depth<=wall+r&&miss<=r+depth*.055
+  const rank=aimed?Math.max(0,miss-r)/depth+miss/depth*.26+depth*.002:10+distance+Math.min(.65,miss*.14)
+  choose(key,label,run,rank,person)
  }
- for(const o of folks)if(!o.down&&!o.dead&&o.p.root.visible)offer(o.p.root.position,1.85,.34,3.9,'交谈 · '+o.name,()=>openTalk(o))
- for(const o of catList)if(!o.dead&&o.root.visible)offer(o.root.position,.55,.32,2.4,'喂食 · '+o.name,()=>interact(o,'cat'))
- for(const o of loot)if(o.root.visible&&o.ready<=time)offer(o.root.position,.5,.28,2.6,'拾取 · '+o.name,()=>interact(o,'loot'))
- for(const v of [...fleet,...traffic,...cops.map(u=>u.v)])if(v.root.visible&&!v.wreck&&v.root.position.y<2)offer(v.root.position,1.6,v.bike?.6:1.15,4.8,'上车 · '+v.name,()=>board(v),'F')
- doors.forEach((d,i)=>offer(d.p,2.6,1,3.7,'进入 · '+d.name,()=>goInside(i)))
- for(const p of lockers)offer(p,2,.8,2.49,'领取每日补给',()=>outing.pickup(p,time,take))
- offer(depot,2,1.6,6,'卖掉废品',()=>interact(null,'sell'))
  const bench=availableSeat()
- if(bench)offer(bench.center,1,.62,2,'坐下休息',rest)
- if(!best&&roomNear()>=0&&dist(player,doors[roomNear()].p)<1.2)best={label:'进入 · '+doors[roomNear()].name,run:()=>goInside()}
- if(site())offer(shore,1,2,7,'抛竿',action)
- return best
+ if(bench)offer(bench.center,.95,.49,3.1,'坐下恢复体力',rest,'F')
+ field.offer(offer)
+ request.offer(offer,time)
+ for(const o of folks)if(!o.asking&&o.p.root!==contact.lifting&&!o.scripted&&!o.down&&!o.dead&&o.p.root.visible)offer(o.p.root.position,1.85,.34,3.9,street.prompt(o)+' · '+o.name,()=>street.talk(o),'E',o)
+ for(const o of catList)if(!o.dead&&o.root.visible)offer(o.root.position,.55,.32,2.4,'喂食 · '+o.name,()=>interact(o,'cat'))
+ for(const v of [...fleet,...traffic,...cops.map(u=>u.v)])if(v.root!==contact.lifting&&v.root.visible&&!v.wreck&&!v.burning&&v.root.position.y<2)offer(v.root.position,1.6,v.bike?.6:1.15,4.8,'上车 · '+v.name,()=>board(v),'F')
+ for(const b of containers){
+  if(b.moving||Math.hypot(b.x-player.x,b.z-player.z)>2.45)continue
+  const bin=b.kind==='bin'
+  offer(pt(b.x,b.z),bin?.95:2,bin?.35:.8,2.45,bin?'翻找垃圾桶 · 2 秒':'打开补给柜 · 2 秒',()=>beginSearch(b))
+ }
+ offer(depot,2,1.6,6,'卖掉废品',()=>interact(null,'sell'))
+
+ const bonus=targets.E?.person?.asking?null:street.extra(targets.E?.person)
+ if(scenes.touch)targets.E=scenes.touch
+ if(scenes.active?.id===21&&!scenes.touch)delete targets.E
+ if(bonus&&!targets.F)choose('F',...bonus,1)
+ return targets
 }
 function interact(target,type){
  if(type==='sell'){
-  let value=0;life.bag=life.bag.filter(n=>{let cost=({'旧瓶':6,'废书':12})[n]||0;value+=cost;return !cost})
+  const sold=life.bag.find(n=>recycle[n]);let value=0;life.bag=life.bag.filter(n=>{let cost=recycle[n]||0;if(n==='旧电池'&&life.batteryDay===Math.floor((time+320)/960))cost*=3;value+=cost;return !cost})
+  if(life.field?.cards===8191)value=Math.round(value*1.2)
+  if(value)handoff.play('sell',sold,{point:new V(219,1.9,116)})
   life.recycle=(life.recycle||0)+value;cash+=value;notify('东门回收 · 收入 '+value);return
  }
- let l=type==='loot'&&target
- if(l){if(take(l.name)){l.ready=time+55;l.root.visible=false}return}
  let cat=type==='cat'&&target
- if(cat){let i=life.bag.indexOf('猫粮');if(i<0)i=life.bag.indexOf('饭团');if(i>=0){life.bag.splice(i,1);life.fed=(life.fed||0)+1;cat.follow=90;cat.scared=0;sound?.call(0,.053,true);notify(cat.name+' · 开始跟随你')}else notify('找志愿者领猫粮，或喂饭团');return}
+ if(cat){let i=life.bag.indexOf('猫粮');if(i<0)i=life.bag.indexOf('饭团');if(i>=0){handoff.play('feed',life.bag[i],{cat});life.bag.splice(i,1);life.fed=(life.fed||0)+1;scenes.fed();cat.follow=90;cat.scared=0;sound?.call(0,.053,true);notify(cat.name+' · 开始跟随你')}else notify('找志愿者领猫粮，或喂饭团');return}
 }
 function remember(o,event){
  const history=life.memories??={}
@@ -470,17 +585,6 @@ function remember(o,event){
  record[event]=(record[event]||0)+1
  record.last=event
  return record
-}
-function chat(choice=0,o=conversation){
- if(!o||riding)return notify('走近同学再交谈')
- let a=life.friends[o.id]||0;o.pause=4
- if(choice===3){if(a<4){voices.chat(o,'再熟悉一点吧。');return notify('好感 4 级后可以约会')}life.date=life.date===o.id?-1:o.id;voices.chat(o,life.date<0?'回头见！':'好呀，我们走吧。');notify(life.date<0?'结束同行':o.name+' 接受了散步邀请');return}
- if(choice===2){let i=life.bag.indexOf('饭团');if(i<0)return notify('需要饭团');life.bag.splice(i,1);a+=2}
- else if(a>=0&&(o.last==null||time-o.last>15)){a++;o.last=time}
- remember(o,choice===2?'gifts':'talks')
- life.friends[o.id]=a
- if(choice===2)voices.chat(o,'谢谢！正好有点饿了。')
- if(choice===2)notify(o.name+' 收到了饭团 · 好感 '+a)
 }
 function unlock(){return progressOf(life).level}
 let lastStage=-2
@@ -515,7 +619,7 @@ function casualty(o){
  o.gun=null;o.down=o.stun=0;o.wait=6;o.out=o.v.root.visible=false
 }
 function revive(){
- for(const o of folks)if(o.dead){o.dead=false;o.down=o.angry=o.stun=0;o.p.root.rotation.set(0,0,0);o.p.root.position.y=0;o.p.root.visible=true}
+ for(const o of folks)if(o.dead){o.dead=false;o.down=o.angry=o.stun=0;o.p.root.rotation.set(0,0,0);o.p.root.position.y=0;o.p.root.visible=!o.scripted}
  for(const k of catList)if(k.dead){k.dead=false;k.root.rotation.z=0;k.root.position.set(k.x,0,k.z)}
  for(const m of casualties)s.remove(m)
  casualties.length=0
@@ -528,11 +632,11 @@ function fall(o,duration){
  }
  o.fallDuration=duration;o.down=duration;o.emotion='害怕';o.until=time+12;if(!o.cop){remember(o,'hits');life.friends[o.id]=(life.friends[o.id]||0)-2;if(life.date===o.id)life.date=-1}}
 const combat=fight()
-const guns=arsenal(hero.joints[1].elbow,c)
+const guns=arsenal(hero.joints[1].wrist,c)
 let firing=false,ammo=capacity.slice(),reload=0,reloading=0
 function reloadGun(){
  if(!weapon||riding||reload||ammo[weapon]>=capacity[weapon])return
- reload=reloadTime[weapon];reloading=weapon;sound?.hit(870,.09,.19)
+ reload=reloadTime[weapon];reloading=weapon;reloadClip(weapon,false)
 }
 function gunStep(dt){
  combat.advance(dt)
@@ -546,12 +650,13 @@ function gunStep(dt){
  }
  if(reload){
   reload=Math.max(0,reload-dt)
-  if(!reload){ammo[reloading]=capacity[reloading];reloading=0;sound?.hit(620,.12,.28)}
+  if(!reload){ammo[reloading]=capacity[reloading];reloadClip(reloading,true);reloading=0}
  }
  if(firing&&(weapon===2||weapon===3)&&document.pointerLockElement)strike()
 }
 function strike(){
- if(vault||seat)return
+ rummage=null;handoff.clear()
+ if(vault||seat||contact.locked())return
  if(room>=0||riding||film||!active||atlas||phone||transition)return
  if(attackCD>0){if(!weapon&&attackCD<=.17)combat.queue=.19;return}
  if(weapon&&reload)return
@@ -563,7 +668,7 @@ function strike(){
  }
  combat.fire(weapon,lens.focus);attackCD=delay[weapon];punch=.32
  if(weapon){
-  if(!guns.play(ctx,sound?.fx,weapon-1,.48))beep(280,.13)
+  guns.play(ctx,sound?.fx,weapon-1,.48)
   if(!--ammo[weapon])reloadGun()
   impact=[0,.045,.037,.071,.27][weapon]
  }
@@ -572,12 +677,29 @@ function strike(){
 function resolveStrike(){
  let dir=c.getWorldDirection(new V()),target=null,range=weapon?80:combat.stage===3?2.46:2.14
  const ray=new T.Raycaster(c.position,dir,0,120),hit=ray.intersectObject(walls)[0]
- let lineStart=player.clone().add(new V(0,1.32,0))
+ const shoulder=player.clone().add(new V(0,1.37,0))
+ const lineStart=weapon?guns.muzzle(weapon,first):shoulder
+ // Block shots even when the tip has already clipped through a wall.
+ function blockedShot(end){
+  const blockRay=new T.Ray()
+  for(const [a,b] of [[shoulder,lineStart],[lineStart,end]]){
+   const d=a.distanceTo(b)
+   if(d<.025)continue
+   blockRay.set(a,b.clone().sub(a).normalize())
+   const len=wallDistance(blockRay,d)
+   if(len<d-.025){
+    const stop=blockRay.at(len,new V())
+    if(weapon===4)playBlast(stop);guns.tracer(a,stop,0xffba45);fx.burst(stop,'impact');return true
+   }
+  }
+  return false
+ }
  if(hit&&weapon)range=Math.min(range,hit.point.distanceTo(lineStart)+.2)
  for(let o of [...folks,...cops]){
   if(!o.p.root.visible||o.down)continue
   let q=o.p.root.position.clone();q.y+=1.04
   let d=q.distanceTo(lineStart)
+  if(weapon&&q.clone().sub(lineStart).dot(dir)<0)continue
   if(d<range&&!occluded(player,q)&&(!weapon?q.sub(lineStart).normalize().dot(forward(camYaw))>.53:ray.ray.distanceToPoint(q)<.74)){range=d;target=o}
  }
  if(weapon){
@@ -588,13 +710,23 @@ function resolveStrike(){
   }
   let vehicle=null
   for(const v of vehicles()){
-   if(!v.root.visible||v.wreck||v.bike)continue
+   if(!v.root.visible||v.wreck||v.bike&&!v.reBike)continue
    const q=v.root.position.clone().add(new V(0,.85,0)),d=q.distanceTo(lineStart)
    if(d<range&&q.clone().sub(lineStart).dot(dir)>0&&ray.ray.distanceToPoint(q)<1.34&&!occluded(player,q)){vehicle=v;range=d}
   }
-  if(animal&&!vehicle){guns.tracer(lineStart,animal.root.position,0xffbc5a);casualty(animal);reportIncident('伤害动物',1);return}
+  const drum=field.hit(ray.ray,range,lineStart,blockedShot)
+  if(drum){guns.tracer(lineStart,drum,0xffd178);fx.burst(drum,'glass');combat.flash=.13;beep(163,.2);return}
+  const aircraft=aerial.aim(ray,range,lineStart)
+  if(aircraft){
+   if(blockedShot(aircraft.p))return
+   if(weapon===4)playBlast(aircraft.p)
+   guns.tracer(lineStart,aircraft.p,0x9deaff);combat.flash=.13;aerial.hit(aircraft,weapon);return
+  }
+  if(animal&&!vehicle){if(blockedShot(animal.root.position))return;if(weapon===4)playBlast(animal.root.position);guns.tracer(lineStart,animal.root.position,0xffbc5a);casualty(animal);reportIncident('伤害动物',1);return}
   if(vehicle){
    const q=vehicle.root.position.clone().add(new V(0,.85,0))
+   if(blockedShot(q))return
+   if(weapon===4)playBlast(q)
    guns.tracer(lineStart,q,0xffbc5a);fx.burst(q,weapon===4?'glass':'impact')
    const before=vehicle.damage||0
    vehicleHit(vehicle,[0,13,7,16,100][weapon])
@@ -606,10 +738,11 @@ function resolveStrike(){
  if(weapon){
   let end=target?target.p.root.position.clone().add(new V(0,1,0)):hit?.point||c.position.clone().addScaledVector(dir,80)
   if(!target&&hit&&weapon!==4)fx.burst(hit.point,'impact')
-  const muzzle=first?c.localToWorld(new V(.17,-.12,-.68)):lineStart.addScaledVector(forward(camYaw),.65)
+  if(blockedShot(end))return
+  const muzzle=lineStart
   guns.tracer(muzzle,end,weapon===4?0xff7824:0xffdc78,weapon===4?180:72)
   if(weapon===4){
-   impact=.44;guns.play(ctx,sound?.fx,4,.64)
+   impact=.44;if(hit||target)playBlast(end)
    if(!target&&hit&&collapseBuilding(hit.point,blocks)){
     sample('impactWood_heavy_000',.7);sample('impactGlass_heavy_000',.45);fx.burst(end,'collapse');bakeShadows();startle(folks,end,45,time,null,()=>false)
     crime(3);live.event('buildings','现场建筑坍塌');headline('火箭炮冲击 · 建筑坍塌');return
@@ -619,6 +752,7 @@ function resolveStrike(){
  }
  if(!target&&weapon)return
  if(!target){for(let u of cops){if(!u.v.root.visible)continue;let v=u.v.root.position;if(dist(v,player)<(weapon?Math.min(65,range):3)&&!occluded(player,v)&&ray.ray.distanceToPoint(v)<2.1){crime(1);u.v.damage=(u.v.damage||0)+20;u.v.body.rotation.z=.14;if(u.v.damage>=60){u.out=true;u.p.root.position.copy(v).addScaledVector(forward(camYaw+pi/2),1.5);u.p.root.visible=true}break}}return}
+ if(target.scripted)re.hit(target)
  const finish=weapon||combat.stage===3
  combat.hit(!!finish,!weapon)
  impact=Math.max(impact,finish?.13:.062)
@@ -638,6 +772,7 @@ function resolveStrike(){
 
 function npcStep(o,dt){
  let m=o.p.root,p=m.position,d=dist(p,pos());m.visible=room<0&&d<85
+ if(o.errand&&(o.down||o.stun||o.dead))daily.stop(o)
  if(o.down>0){
   if(o.knock){
    const q=p.clone().addScaledVector(o.knock,dt*5.6)
@@ -657,15 +792,19 @@ function npcStep(o,dt){
   const q=p.clone().addScaledVector(away,.77-d)
   if(!blocked(q.x,q.z,.19))p.copy(q)
  }
- if(!o.angry&&o.a&&d<32&&o.emotion==='平静'&&time>(o.activityAt??=time+1+Math.random()*10)){
+ if(!o.asking&&!o.errand&&!street.focus&&!riding&&!heat&&!weapon&&d<5&&!o.pause&&!o.angry&&o.emotion==='平静'&&life.friends[o.id]>=3&&time>=(o.helloAt||0)&&life.date!==o.id){
+  o.waveUntil=time+1.35;o.helloAt=time+55;o.pause=1.5;o.watch=null
+ }
+ if(!o.pause&&!o.errand&&!o.asking&&street.focus!==o&&!o.angry&&o.a&&d<32&&o.emotion==='平静'&&time>(o.activityAt??=time+1+Math.random()*10)){
   o.pause=1.2+Math.random()*3;o.activityAt=time+10+Math.random()*22
-  o.watch=walkers.find(n=>n!==o&&n.p.root.visible&&dist(n.p.root.position,p)<3)
+  o.watch=walkers.find(n=>n!==o&&n!==street.focus&&!n.errand&&!n.asking&&n.p.root.visible&&dist(n.p.root.position,p)<3)
   if(o.watch){o.watch.pause=o.pause;o.watch.watch=o}
  }
  if(time>o.until)o.emotion='平静'
  o.pause=Math.max(0,(o.pause||0)-dt)
  let dest=null,speed=0;const reaction=crowdResponse(o,time)
- if(o.angry>0){o.angry=Math.max(0,o.angry-dt);dest=player;speed=d>1.5?3:0;if(!riding&&d<1.75&&time-hurtAt>1.25)harm(6)}
+ const diversion=o.a&&!o.scripted?daily.step(o,time,d<32&&!o.pause&&!o.asking&&!o.angry&&!reaction&&o.emotion!=='害怕'&&!heat&&!o.down&&!o.dead&&street.focus!==o&&life.date!==o.id&&!(o.dodge&&time<o.yieldUntil)&&surface.drops<.18&&(!seat||dist(p,seat.center)>7)):undefined
+ if(o.angry>0){o.angry=Math.max(0,o.angry-dt);dest=player;speed=d>1.5?3:0;if(!riding&&d<1.75&&time-hurtAt>1.25)harm(6,null,p)}
  else if(reaction){dest=reaction.dest;speed=reaction.speed}
  else if(o.dodge&&time<o.yieldUntil){dest=o.dodge;speed=dist(p,dest)>.15?3.8:0}
  else if(o.emotion==='害怕'&&d<10){dest=p.clone().sub(pos()).add(p);speed=4.1}
@@ -685,21 +824,34 @@ function npcStep(o,dt){
   if(!speed&&dest!==home)m.rotation.y=-Math.atan2(dest.x-p.x,p.z-dest.z)
   if(o.role===3&&!speed)m.rotation.y=.8+sin(time*.32)*.52
  }
+ else if(diversion!==undefined){if(diversion){dest=diversion;speed=1.6}}
  else if(!o.pause&&o.a){
   o.t+=dt*o.v/o.len;let t=o.t%2;dest=o.a.clone().addScaledVector(o.d,t>1?2-t:t);speed=o.v*1.45
  }
  if(dest&&speed){
-  if(d<34&&!reaction)dest=waypoint(o,p,dest,time,blocked)
+  if(o.roadRevision!==roads.revision){o.path=null;o.planAfter=0;o.roadRevision=roads.revision}
+  if(d<34&&!reaction||roads.closed(p.x,p.z,6))dest=waypoint(o,p,dest,time,pedBlocked)
   let a=Math.atan2(dest.x-p.x,p.z-dest.z);m.rotation.y=-a
   let q=p.clone().addScaledVector(forward(a),Math.min(speed*dt,dist(p,dest)))
-  if(!blocked(q.x,q.z,.18))p.copy(q)
+  if(!pedBlocked(q.x,q.z,.18))p.copy(q)
   else for(let offset of [1.14,-1.14,1.65,-1.65]){
    q.copy(p).addScaledVector(forward(a+offset),speed*dt)
-   if(!blocked(q.x,q.z,.18)){p.copy(q);m.rotation.y=-a-offset;break}
+   if(!pedBlocked(q.x,q.z,.18)){p.copy(q);m.rotation.y=-a-offset;break}
   }
- }else if(d<5)m.rotation.y=-Math.atan2(player.x-p.x,p.z-player.z)
+  }else if(d<5&&(street.focus===o||o.asking||time<o.waveUntil||o.angry||reaction)){
+  m.rotation.y+=wrap(-Math.atan2(player.x-p.x,p.z-player.z)-m.rotation.y)*(1-Math.exp(-dt*9))
+ }
  if(o.pause&&o.watch&&!speed){let q=o.watch.p.root.position;m.rotation.y=-Math.atan2(q.x-p.x,p.z-q.z)}
- o.p.pose(time*7,speed?.53:0,false,o.pause>0&&!speed);if(o.home)o.p.work(time,!reaction&&!speed&&d>3&&!o.pause&&!o.angry&&weather!==1&&life.date!==o.id)
+ o.p.pose(time*7,speed?.53:0,false,!!o.watch&&o.pause>0&&!speed)
+ const arm=o.p.arms[0],wave=o.waveUntil-time
+ arm.rotation.z=0
+ if(wave>0&&!speed&&!reaction&&!o.angry&&o.pause){
+  const k=Math.min(1,wave*4,(1.35-wave)*4)
+  arm.rotation.z=-k*(1.12+.19*sin(time*13))
+  arm.rotation.x=.52*k;o.p.chains[0].lower.rotation.x=1.75*k
+ }
+ if(o.home)o.p.work(time,!reaction&&!speed&&d>3&&!o.pause&&!o.angry&&surface.drops<=.18&&life.date!==o.id)
+ if(o.errand)daily.pose(o,time)
  if(reaction?.cower)o.p.cower(1)
  for(let v of [...traffic,...fleet]){
   if(!v.root.visible||dist(v.root.position,p)>3||v.root.position.y>1.5)continue
@@ -710,13 +862,14 @@ function npcStep(o,dt){
    if(Math.abs(v.speed)>13)casualty(o);else fall(o,2.3);v.speed*=.89
    if(time-seenHit<40||o.hit){crime(2);headline('连续碰撞 · 巡逻队出动')}else notify('撞到行人 · 请减速')
    seenHit=time;o.hit=true
+   if(!o.dead&&!v.bike&&!v.bus&&fleet.includes(v)&&!life.vignettes?.[8])life.earCase={person:folks.indexOf(o),car:fleet.indexOf(v)}
   }
  }
 }
 function useItem(){
  const i=life.bag.indexOf('饭团')
  if(i<0)return notify('没有饭团')
- life.bag.splice(i,1);life.hp=life.energy=100;notify('已恢复全部体力和生命')
+ handoff.play('eat','饭团');life.bag.splice(i,1);life.hp=life.energy=100;notify('饭团 · '+empower(life,'饭团'))
 }
 function coast(o,dt){
  if(o===riding||o.wreck)return
@@ -729,17 +882,24 @@ function coast(o,dt){
  o.root.position.copy(q);o.speed=Math.sign(o.speed)*Math.max(0,Math.abs(o.speed)-dt*4)
 }
 function simulation(dt){
+ request.tick(time,!riding&&!seat&&!heat&&!weapon&&!street.focus&&!contact.live()&&!re.talking()&&(!re.live()||re.background()||life.re001?.phase==='ready')&&!film&&life.date<0)
  let p=pos()
  punch=Math.max(0,punch-dt);attackCD=Math.max(0,attackCD-dt)
  flashing=Math.max(0,flashing-dt);roll=Math.max(0,roll-dt)
  if(time-hurtAt>6)life.hp=Math.min(100,life.hp+5*dt)
- const sprinting=!riding&&!vault&&!winded&&(runMode)&&velocity.length()>4
- life.energy=clamp(life.energy+(sprinting?-14:vault?0:seat?30:10)*dt,0,100)
- if(life.energy<1)winded=true
+ const sprinting=!riding&&!vault&&(!winded||life.effects?.耐力?.value>0)&&(runMode)&&velocity.length()>4
+ life.energy=clamp(life.energy+(sprinting?-absorb(life,'耐力',(life.tea>0||life.effects?.省力?7:14)*dt):(vault?0:seat?30:10)*dt),0,100)
+ if(life.energy<1&&!life.effects?.耐力?.value)winded=true
  if(life.energy>=22)winded=false
- for(let o of fleet)coast(o,dt)
+ for(let o of fleet)if(o.root!==contact.lifting&&!tossed.some(a=>a.obj===o.root))coast(o,dt)
  if(!riding){
-  if(!vault&&!seat&&!transition)combat.pose(hero,weapon,punch,hand,reload?Math.sin(pi*reload/reloadTime[reloading]):0,pitch)
+  if(!vault&&!seat&&!transition&&!contact.locked()){
+   const loading=reload?Math.sin(pi*reload/reloadTime[reloading]):0
+   const aim=()=>combat.pose(hero,weapon,punch,hand,loading,pitch)
+   if(hero.blend)hero.blend(time,dt,step,stride,airBlend,vy,Math.cos(Math.atan2(velocity.x,-velocity.z)-angle),weapon,aim)
+   else aim()
+   alignWeapon(hero,weapon,pitch,combat.kick,loading)
+  }
   hero.root.rotation.z=roll?pi*2*roll/.78:0
   hero.root.rotation.x=0
   for(let v of traffic)if(dist(v.root.position,player)<2.07){let push=player.clone().sub(v.root.position);push.y=0;if(!push.lengthSq())push.x=1;player.addScaledVector(push.normalize(),2.12-dist(v.root.position,player))}
@@ -756,20 +916,33 @@ function simulation(dt){
   if(o.bike){player.copy(k);hero.root.rotation.z=o.body.rotation.z;hero.root.rotation.x=o.body.rotation.x}
  }
  for(let o of folks){
+  if(o.p.root===contact.lifting||tossed.some(a=>a.obj===o.p.root))continue
+  if(o.scripted){if(o.down&&o.p.root.visible)npcStep(o,dt);continue}
+  if(o.errand&&dist(p,o.p.root.position)>32)daily.stop(o)
   if(o.a&&o.id%3!==0&&!o.down&&!o.angry&&life.date!==o.id&&!(o.dodge&&time<o.yieldUntil)&&dist(p,o.p.root.position)>34){
    if(surface.night.value>.8){o.offDuty=true;o.p.root.visible=false;continue}
    o.offDuty=false
   }
   if(o.offDuty&&surface.night.value>.8&&o.id!==life.date)continue
   o.offDuty=false
-  npcStep(o,dt);if(o.dead)continue;streetLife(o,weather===1,surface.night.value,dt,time)
+  const interval=life.date===o.id?1:budget.interval(o,dist(p,o.p.root.position))
+  o.pendingDt=(o.pendingDt||0)+dt
+  if(interval>1&&(tick+(o.id|0))%interval!==0&&o.pendingDt<.15)continue
+  const slice=Math.min(.18,o.pendingDt);o.pendingDt=0
+  npcStep(o,slice);if(o.dead)continue;streetLife(o,surface.drops>.18,surface.night.value,slice,time)
 
  }
- for(let o of loot){o.root.visible=time>=o.ready&&dist(o.root.position,p)<48;o.root.rotation.y+=dt}
  flock.update(time,dt,p,riding?Math.abs(riding.speed):velocity.length(),heat>2||punch>.06,surface.night.value)
  if(riding&&Math.abs(riding.speed)>6)for(const k of catList)if(dist(k.root.position,p)<1.35)casualty(k)
- catStep(dt,time,p,riding,weather===1,surface.night.value,punch>.06||heat>2)
- roadsideFX.step(dt);visual(dt);updateRuins(dt);fx.update(dt,riding,weather===1)
+ catStep(dt,time,p,riding,surface.drops>.18,surface.night.value,punch>.06||heat>2)
+ for(const cat of catList)if(!cat.dead){
+  const target=contact.target()
+  if(target&&dist(cat.root.position,target.position)<83){
+   cat.root.lookAt(target.position.x,cat.root.position.y,target.position.z)
+   cat.root.rotation.y+=Math.PI;cat.root.rotation.x=.27
+  }else cat.root.rotation.x=0
+ }
+ streetPhysics.step(dt);roadsideFX.step(dt);visual(dt);updateRuins(dt);fx.update(dt,riding,surface.drops>.18)
 }
 function tickFilm(dt){
  film-=dt
@@ -780,92 +953,69 @@ function tickFilm(dt){
  c.position.copy(player).addScaledVector(forward(a),3.7+t*.32);c.position.y=1.55+t*.58;c.lookAt(player.x,.84,player.z)
  $('cinema').style.background='rgba(6,12,19,'+clamp((t-2.35)*.86,.13,1)+')'
  if(film<=0){
-  film=0;$('cinema').hidden=true;life.hp=life.energy=100;hero.root.rotation.set(0,0,0);roll=0;heat=caught=0
+  film=0;$('cinema').hidden=true;life.effects={};life.hp=life.energy=100;hero.root.rotation.set(0,0,0);roll=0;heat=caught=0
   live.finish(reason);revive();carHome();const stat=reason==='已被逮捕'?'arrests':'deaths';life[stat]=(life[stat]||0)+1
   velocity.setScalar(0);player.set(129.2,0,34.4);camYaw=angle=vy=race=0;race=-1;pitch=.24;keys={};filter.reset();notify('回到田径场');writeSave()
  }
 }
 import {chatter as npcVoices,syllable} from './chatter.js'
-const voices=npcVoices(folks,dist,occluded,(id,ch,v)=>{
- if(active)syllable(ctx,id,ch,v*Number($('vol').value)*Number($('actionVol').value))
+import {wrongBike} from './encounter.js'
+import {eventDirector} from './event-director.js'
+function addEventBike(v){
+ if(!fleet.includes(v)){v.root.visible=true;v.taken=true;fleet.push(v);slots.push([v.root.position.clone(),v.yaw])}
+}
+const re=wrongBike({receive:n=>handoff.play('receive',n),life,player,hero,pos,dist,blocked,occluded,notify,crime,beep,now:()=>time,riding:()=>riding,
+ pay:n=>cash+=n,fall:o=>fall(o,2.3),persist:()=>{autosave=61},addBike:addEventBike,say:(o,line)=>voices.chat(o,line)})
+import {thirdContact} from './contact.js'
+import {airCombat} from './air-combat.js'
+const shake=k=>impact=Math.max(impact,k)
+const contact=thirdContact({receive:n=>handoff.play('receive',n),flight,life,dist,player,pos,notify,beep,fx,shake,now:()=>time,raise:p=>streetPhysics.beam(p),car:()=>riding,
+ free:()=>!seat&&!vault&&!transition&&!riding&&room<0,save:()=>autosave=61,pay:n=>cash+=n,
+ pick:p=>{
+  const car=[...fleet,...traffic].find(v=>v!==riding&&!v.wreck&&v.root.visible&&dist(v.root.position,p)<4.5)
+  const npc=folks.find(o=>!o.dead&&!o.down&&!o.scripted&&o.p.root.visible&&dist(o.p.root.position,p)<4)
+  return car?.root||npc?.p.root
+ },
+ pulse:(p,crash)=>{
+  if(crash)playBlast(p,1.22)
+  for(const v of fleet)if(dist(v.root.position,p)<48){v.speed=v.slide=0;v.disabledUntil=time+4}
+  streetPhysics.pulse(p)
+ },
+ capture:()=>{pendingPhoto='异常曝光';$('flashShot').animate([{opacity:.68},{opacity:0}],{duration:320})},
+ obscured:p=>wallDistance(new T.Ray(c.position,p.clone().sub(c.position).normalize()),150)<p.distanceTo(c.position)-4,
+ stop:()=>{firing=false;keys={};velocity.setScalar(0);vy=0;player.y=0;lens.release()},
+ wake:()=>{time+=960-time%960;player.set(88,0,12);pitch=.24;camYaw=0;followHeight=null;keys={};vy=0;filter.reset()}
 })
-let conversation=null
-function portrait(o){
- const p=o.p.root.position
- const a=dist(p,player)>.3?Math.atan2(player.x-p.x,p.z-player.z):camYaw+pi
- const focus=p.clone();focus.y+=1.29
- let best=0,axis=a
- for(let da of [0,.51,-.51,1.1,-1.1,pi]){
-  cast.set(focus,forward(a+da))
-  let room=wallDistance(cast.ray,2.28)-.2
-  if(room>best){axis=a+da;best=room}
-  if(best>1.8)break
+const aerial=airCombat(heli,live,contact,fx,headline,shake,playBlast)
+const director=eventDirector(life,[contact,re])
+const voices=npcVoices(folks.slice(),dist,occluded,(id,ch,v)=>{
+ if(active)syllable(ctx,id,ch,v*Number($('vol').value)*Number($('actionVol').value))
+},()=>life.reNews?'我当时就在旁边，俩人骑的车长得一模一样。':'')
+import {streetTalk} from './street-talk.js'
+import {routines,lostCard} from './passers.js'
+const daily=routines(pedBlocked,occluded)
+const request=lostCard({voices,walkers,player,dist,blocked:pedBlocked,occluded,pickup:point=>handoff.play('pick','校园卡',{point}),finish(o){
+ handoff.play('give','校园卡',{npc:o})
+ cash+=20;life.friends[o.id]=(life.friends[o.id]||0)+2;remember(o,'help')
+ notify('归还校园卡　+¥20');autosave=61
+}})
+const street=streetTalk({gift:npc=>handoff.play('give','饭团',{npc}),life,voices,jobs,remember,hero,dist,now:()=>time,away:()=>riding||room>=0||film,
+ danger:()=>heat>0||weapon&&lens.held,
+ context:o=>({rain:surface.drops>.18,night:surface.night.value>.55,sky:!!contact.target(),
+  car:dist(o.p.root.position,own.root.position)<5,cat:catList.some(k=>!k.dead&&dist(o.p.root.position,k.root.position)<4)}),
+ service(o){
+  if(!o.role)return visitNext()
+  const before=life.bag.length,result=service(o.role,life,own,cash,time)
+  if(o.role===4&&life.bag.length>before)handoff.play('receive','猫粮',{npc:o})
+  if(result.delta)handoff.play(o.role===5?'receive':'give',({1:'现金',2:'废书',3:'照片',5:'现金'})[o.role],{npc:o})
+  if(o.role===2)life.books=(life.books||0)+result.delta/18
+  cash+=result.delta
+  if(o.role===1)deform(own)
+  return result.text
  }
- o.p.root.rotation.y=-axis
- o.p.pose(0,0);if(o.home)o.p.work(time,false);if(o.umbrella?.visible)o.p.shelter()
- hero.root.visible=false
- c.position.copy(focus).addScaledVector(forward(axis),Math.max(.65,best))
- c.position.y=1.61;c.fov=45;c.updateProjectionMatrix();c.lookAt(focus)
-}
-function openTalk(o=talker()){lens.release();
- if(riding||room>=0)return
- if(!o)return notify('走近同学后交谈')
- chat(0,o);conversation=o;
- $('dateNpc').textContent=life.date===o.id?'结束同行':'邀请散步';portrait(o);phone=true;keys={};filter.reset();document.exitPointerLock?.()
- $('dialog').hidden=false
- const [title,,label,greeting]=jobs[o.role]
- const score=life.friends[o.id]||0
- $('who').textContent=o.name+' · '+title+'　'+o.emotion+'　好感 '+score
- const memory=life.memories?.[o.id]
- const recall=memory?.help?'还记得那串钥匙吗？多亏你帮忙。':memory?.gifts?'上次的饭团很好吃，谢谢你。':memory?.talks>1?'又见面了。':''
- voices.chat(o,score<0?(memory?.hits>1?'你已经撞倒或打倒我 '+memory.hits+' 次了。':'上次的事我还记着。')+'先道个歉吧。':recall+greeting,true)
- $('deal').textContent=score<0?'道歉':label
- $('topic').textContent='任务进度'
- $('local').textContent=['探索记录','查看车况','清点废书','查看作品','附近的猫','漂移技巧'][o.role]
- $('say').value='';$('say').focus()
-}
-function closeTalk(){voices.clear()
- $('say').blur();$('dialog').hidden=true;conversation=null;phone=false;keys={};filter.reset()
- if(active){camera(0);lock()}
-}
-function answer(topic){
- const o=conversation
- if(!o)return
- const role=o.role
- let text
- if(topic==='task')text=progressOf(life).summary+'。'+(progressOf(life).next?.hint||'装备已全部解锁。')
- else if(topic==='local'){
-  text=[doors.map(d=>(life.visited.includes(d.id)?'✓ ':'○ ')+d.name).join('　'),'爱车耐久 '+(100-(own.damage||0))+'%。高速撞击会伤到驾驶员。','你带着 '+life.bag.filter(x=>x==='废书').length+' 本废书，旧瓶可以去东门外卖。','拍了 '+life.photos.length+'/5 处，已结算 '+(life.submitted||0)+' 张。','最近的小猫距离你 '+Math.round(Math.min(...catList.map(k=>dist(k.root.position,player))))+' 米。地图上找「猫」。','现在有 '+Math.floor(life.drift)+' 分。先加速，入弯时轻点空格，车尾甩出后反打方向。'][role]
- }else if(life.friends[o.id]<0){
-  life.friends[o.id]=0;remember(o,'apology');o.angry=0;o.emotion='平静';$('deal').textContent=jobs[role][2];text='好吧，这次就算了。'+jobs[role][3]
- }else if(!role)text=visitNext()
- else{
-  const result=service(role,life,own,cash,time)
-  if(role===2)life.books=(life.books||0)+result.delta/18;cash+=result.delta;text=result.text
-  if(role===1)deform(own)
- }
- $('who').textContent=o.name+' · '+jobs[role][0]+'　好感 '+(life.friends[o.id]||0)+'　余额 ¥'+cash
- voices.chat(o,text,true)
- hud()
-}
-$('giftNpc').onclick=()=>chat(2)
-$('dateNpc').onclick=()=>{chat(3);$('dateNpc').textContent=life.date===conversation.id?'结束同行':'邀请散步'}
-$('deal').onclick=()=>answer('deal')
-$('topic').onclick=()=>answer('task')
-$('local').onclick=()=>answer('local')
-$('dialog').onsubmit=e=>{
- e.preventDefault()
- const o=conversation,text=$('say').value.trim()
- if(!o||!text)return
- let a=life.friends[o.id]||0
- $('say').value=''
- if(/任务|进度|传闻|解锁|武器|枪|炮/.test(text))return answer('task')
- if(/道歉|对不起/.test(text)&&a<0)return answer('deal')
- if(/约会|散步|朋友/.test(text))voices.chat(o,a>=4?'点邀请散步，我们一起去逛逛。':'好感到 4 再来约我吧，可以点送饭团。',true)
- else if(/车|猫|废书|作品|摄影|漂移|探索/.test(text)&&[/探索/,/车/,/废书/,/作品|摄影/,/猫/,/漂移/][o.role].test(text))answer('local')
- else voices.chat(o,jobs[o.role][3]+' 需要的话点「'+$('deal').textContent+'」。',true)
-}
-$('bye').onclick=closeTalk
+})
+folks.push(...re.people)
+for(const v of re.parked)obstacles.add([[v.root.position.x,v.root.position.z]],.45)
 const amber=new T.PointLight(0xff1d20,0,13);s.add(amber)
 function visual(dt){
  amber.position.copy(police.root.position);amber.position.y+=2.4;amber.intensity=heat&&police.root.visible?64:0;amber.color.set(sin(time*10)>0?0xff1320:0x154fff)
@@ -919,6 +1069,7 @@ function enter(selected=null,side=-1){
    let o=walkers.find(a=>!a.p.root.visible)
    if(o){o.p.root.position.copy(v.root.position).addScaledVector(forward(v.yaw+pi/2),1.9);o.angry=6}
   }
+  if(v.reBike&&!v.taken)re.steal(v)
   if(v!==own&&v!==fleet[5]&&!(v.odd&&!v.air)&&!v.taken){v.taken=true;reportIncident('车辆被抢',1)}
   riding=v;hero.root.visible=!!v.bike;camYaw=v.yaw;pitch=first?.06:.26;look=0;return
  }
@@ -959,26 +1110,43 @@ function enter(selected=null,side=-1){
 function paintJacket(){
  for(let actor of [hero,inside.avatar])actor.root.traverse(o=>{if(o.userData.coat)o.material.color.set(outfits[style])})
 }
+function checkEntrance(){
+ if(field.special)return
+ if(room>=0||riding&&!riding.bike||transition||vault||seat||film||player.y>.75||contact.locked()||alarm||heat>=5)return
+ for(const door of doors){
+  const dx=player.x-door.p.x,dz=player.z-door.p.z,n=door.normal
+  const depth=dx*n.x+dz*n.z
+  if(depth<-.6||depth>(riding?1.48:.29)||Math.abs(dx*n.z-dz*n.x)>1.37)continue
+  if(!riding&&velocity.dot(n)>-.02)continue
+  goInside(door.id);return
+ }
+}
 function roomNear(){return doors.findIndex(d=>dist(player,d.p)<3.7)}
 function goInside(id=roomNear()){
+ request.clear(time)
  keys={}
 if(riding&&(!riding.bike||riding.odd)){notify('请先下车');return}
- if(room<0&&(alarm||fishing||heat>=5)){notify('事件进行中 · 暂时无法进屋');return}
- if(room!==-1){room=-1;filter.reset();return}
+ if(room<0&&(alarm||heat>=5)){notify('事件进行中 · 暂时无法进屋');return}
+ if(room!==-1){
+ const d=doors[room],out=d.p.clone().addScaledVector(d.normal,1.72)
+ if(!riding&&!blocked(out.x,out.z,.3))player.copy(out)
+ angle=camYaw=Math.atan2(d.normal.x,-d.normal.z);velocity.setScalar(0)
+ room=-1;keys={};filter.reset();return
+ }
  if(id<0){notify('请走到青色入口　·　P 手机导航');return}
-room=id;inside.open(id);keys={};vy=player.y=0
+director.interrupt();room=id;inside.open(id);keys={};vy=player.y=0
  footReset();if(!life.visited.includes(id)){life.visited.push(id);cash+=25}
- inside.bike.visible=!!riding;if(riding){crime(1);indoorTimer=4;notify('禁止骑行 · 即将被驱离')}else notify(doors[id].name)
+ inside.bike.visible=!!riding;if(riding){crime(1);indoorTimer=4;notify('禁止骑行 · 即将被驱离')}else notify(id===0?'2 号宿舍 · 右侧储物柜，靠近按 E':'靠近设施按 E 互动，回到入口离开')
 }
 function indoorAction(){
  if(riding)return notify('请先离开室内');if(room===0&&heat)return notify('请先摆脱追捕');if(room===0){time=(Math.floor(time/960)+1)*960;nextWeather=time+110;heat=0;notify('休息到次日 08:00')}
- if(room===1){if(cash<8)return notify('校园币不足');cash-=8;life.hp=life.energy=100;bonus=120;notify('热汤面　·　两分钟跑步加速')}
+ if(room===1){if(cash<8)return notify('校园币不足');handoff.play('eat','热汤面');cash-=8;life.hp=life.energy=100;notify('热汤面 · '+empower(life,'热汤面'))}
  if(room===2||room===3){time+=40;life.energy=100;notify('休息一小时 · 体力恢复')}
  if(room===4){if(cash<5)return notify('余额不足');if(take('饭团'))cash-=5}
 }
 function events(dt){
  trackTask()
- bonus=Math.max(0,bonus-dt)
+ bonus=Math.max(0,bonus-dt);effectsStep(life,dt)
  if(time>=nextWeather){weather=(weather+1)%3;nextWeather=time+145;notify('天气变化　·　'+skyNames[weather])}
  if(room>=0&&riding&&(indoorTimer-=dt)<=0){room=-1;notify('已被驱离')}
 }
@@ -996,10 +1164,11 @@ function events(dt){
 
 
 function writeSave(index=0){
+ re.save()
  if(!Number.isInteger(index))index=0
  if(!begun||film)return false
  award()
- const slot={ver:2,saved:Date.now(),shot,fallen:roadsideFX.save(),dead:folks.flatMap((o,i)=>o.dead?[[i,...o.p.root.position.toArray()]]:[]),lost:catList.map(k=>!!k.dead),cats:catList.map(o=>[...o.root.position.toArray(),o.follow||0]),loot:loot.map(o=>o.ready),pending:alarm&&{...alarm,witness:folks.indexOf(alarm.witness)},ruins:blocks.flatMap((b,i)=>b.gone?[i]:[]),fishing,chase:live.run,life,weapon,ammo,taken:fleet.map(o=>o.taken),stolen:fleet.slice(10).map(o=>o.name),roomPos:inside.avatar.root.position.toArray(),player:(seat?.stand||vault?.from||player).toArray(),angle,camYaw,pitch,time,cash,heat,style,owned,weather,nextWeather,room,bonus,best,marker:marker?.toArray(),race,elapsed,seat:fleet.indexOf(riding),cars:fleet.map(o=>[o.root.position.x,o.root.position.z,o.yaw,o.damage||0,o.impacts||[],!!o.wreck]),nearCam}
+ const slot={ver:2,saved:Date.now(),shot,moved:streetPhysics.save(),fallen:roadsideFX.save(),dead:folks.flatMap((o,i)=>o.dead?[[i,...o.p.root.position.toArray()]]:[]),lost:catList.map(k=>!!k.dead),cats:catList.map(o=>[...o.root.position.toArray(),o.follow||0]),siteVersion:2,pending:alarm&&{...alarm,witness:folks.indexOf(alarm.witness)},ruins:blocks.flatMap((b,i)=>b.gone?[i]:[]),chase:live.run,life,weapon,ammo,taken:fleet.map(o=>o.taken),stolen:fleet.slice(10).map(o=>o.name),roomPos:inside.avatar.root.position.toArray(),player:(rideStories.active?.out&&rideStories.locked&&!riding&&['pull','rise','point','loan'].includes(rideStories.active.phase)?rideStories.active.safe:seat?.stand||vault?.from||player).toArray(),angle,camYaw,pitch,time,cash,heat,style,owned,weather,nextWeather,room,bonus,best,marker:marker?.toArray(),race,elapsed,seat:fleet.indexOf(riding),cars:fleet.map(o=>[o.root.position.x,o.root.position.z,o.yaw,o.damage||0,o.impacts||[],!!o.wreck]),nearCam}
  try{localStorage.setItem(slotKey(index),JSON.stringify(slot));$('load').hidden=false;return true}catch{return false}
 }
 function loadSave(input){
@@ -1007,17 +1176,16 @@ function loadSave(input){
  const a=validate(input?.ver?input:JSON.parse(read('slot','null')))
  clearWorld()
  catList.forEach((o,i)=>{const v=a.cats?.[i];if(v){o.root.position.fromArray(v);o.follow=v[3]}})
- loot.forEach((o,i)=>o.ready=a.loot?.[i]||0)
  if(a.pending&&folks[a.pending.witness]&&Number.isFinite(a.pending.left)&&Number.isFinite(a.pending.n))alarm={...a.pending,witness:folks[a.pending.witness]}
- roadsideFX.restore(a.fallen)
+ roadsideFX.restore(a.fallen);streetPhysics.restore(a.siteVersion===2?a.moved:[])
  for(const [i,x,y,z] of a.dead||[])if(folks[i]){const o=folks[i];o.p.root.position.set(x,y,z);o.down=.55;o.dead=true;o.fallDuration=1}
  catList.forEach((k,i)=>{if(a.lost?.[i])casualty(k)})
- shot=a.shot||'';fishing=a.fishing||null
+ shot=a.shot||''
  for(const i of a.ruins||[]){const b=blocks[i];if(b)collapseBuilding(b.center,blocks,b)}
  updateRuins(4)
  if(a.chase){live.start(a.chase.peak);Object.assign(live.run,a.chase)}
- Object.assign(life,{bindings:[],travel:null,memories:{},birdPhotos:[],submitted:0,cashedDrift:0,foodAt:0,track:true},a.life||{});repaint();weapon=0
- for(let name of a.stolen||[]){if(fleet.length>=a.cars.length)break;if(name==='巡逻警车'){patrolCopy(new V(129,0,39),0);continue}let i=traffic.findIndex(v=>v.name===name);if(i>=0){let v=traffic.splice(i,1)[0];fleet.push(v);slots.push([v.root.position.clone(),v.yaw])}}
+ Object.assign(life,{vignettes:{},batteryDay:null,earCase:null,lapChat:0,rareFind:0,effects:{},field:{},searched:{},locker:[],fridge:0,bindings:[],travel:null,memories:{},birdPhotos:[],submitted:0,cashedDrift:0,foodAt:0,track:true},a.life||{});repaint();weapon=0
+ for(let name of a.stolen||[]){if(fleet.length>=a.cars.length)break;const special=re.bikes.find(v=>v.name===name);if(special){addEventBike(special);continue}if(name==='巡逻警车'){patrolCopy(new V(129,0,39),0);continue}let i=traffic.findIndex(v=>v.name===name);if(i>=0){let v=traffic.splice(i,1)[0];fleet.push(v);slots.push([v.root.position.clone(),v.yaw])}}
  weapon=clamp(a.weapon||0,0,unlock());ammo=capacity.map((cap,i)=>clamp(a.ammo?.[i]??cap,0,cap));reload=reloading=0;firing=false
  player.fromArray(a.player);vy=0;player.y=0
  ;({angle,camYaw,pitch,time,cash,heat,style,owned,weather,nextWeather,room,bonus,race,elapsed,nearCam}=a)
@@ -1025,6 +1193,7 @@ function loadSave(input){
  for(let [i,[x,z,yaw,damage,impacts,wreck]] of a.cars.entries()){
   let v=fleet[i];if(!v)continue;v.taken=a.taken?.[i];v.root.position.set(x,0,z);v.root.rotation.y=-(v.yaw=yaw);v.impacts=impacts||[];v.damage=damage;deform(v);if(wreck)chaos.char(v);v.speed=0
  }
+ re.resume();contact.load()
  riding=fleet[a.seat]||null;hero.root.visible=!riding||riding.bike
  if(weapon&&!ammo[weapon])reloadGun()
  if(room>=0){inside.open(room);inside.bike.visible=!!riding;indoorTimer=4;if(a.roomPos)inside.avatar.root.position.fromArray(a.roomPos)}
@@ -1033,31 +1202,29 @@ function loadSave(input){
 }
 $('load').hidden=!read('slot','');$('load').onclick=loadSave
 window.addEventListener('pagehide',writeSave)
-function togglePhone(){lens.release();
- phone=!phone;keys={};drag=null;filter.reset();$('phone').hidden=!phone
- if(phone){document.exitPointerLock?.();showPhone();$('phone').scrollTop=0}else lock()
+import {phoneUI} from './phone-ui.js'
+let phonePage=''
+function togglePhone(){
+ lens.release();phone=!phone;phonePage='';keys={};drag=null;filter.reset();$('phone').hidden=!phone
+ if(phone){document.exitPointerLock?.();showPhone()}else{hud();bagUI();lock()}
 }
 function showPhone(note=''){
  hud()
- const button=(id,label,cl='')=>'<button class="'+cl+'" data-do="'+id+'">'+label+'</button>'
- let car=riding||near()
- $('phone').innerHTML='<small>JIADING / 单人漫游</small><h2>¥ '+cash+'</h2><p>热搜　'+life.news+'<br>恶名 '+life.evil+'　运气 '+life.luck+'　漂移 '+Math.floor(life.drift)+'<br>背包 '+layout(life).filter(Boolean).length+'/10<br>'+catalogBag(life)+'<br>观鸟手册 '+(life.birdPhotos?.length||0)+'/3'+'</p>'+(life.lastChase?'<details class="journal"><summary>逃亡战绩</summary>'+live.summary()+'</details>':'')+outing.panel(button)+taskPanel(life,doors,button)+'<div id="apps">'+
- button('mine','红标 · 找爱车','hot')+button('junk','东门回收站')+button('paint','爱车喷漆 · 15')+button('tune','动力升级 · 40')+button('repair','维修 · 20')+button('coat','换装 · 30')+
-
-
- button('save','立即存档')+button('weather','切换天气')+button('dusk','等到日落')+button('night','等到夜晚')+
- doors.map(d=>button(d.id,'↗ '+d.name)).join('')+button('home','↗ 田径场')+
- button('close','收起手机　 P','wide')+'</div><p class="note">'+note+'</p><p>点击地点设置步行或驾车目标。'+(car?car.name+'　耐久 '+Math.round(100-(car.damage||0))+'%':'靠近载具后可维修')+'</p>'
+ const minutes=Math.floor(8*60+time*1.5)%1440
+ const clock=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')
+ $('phone').innerHTML=phoneUI({page:phonePage,note,life,doors,outing,car:riding||near(),own,live,cash,sky:skyNames[weather],clock,style,owned,best})
 }
 $('phone').onclick=e=>{
- let cmd=e.target.dataset.do;if(!cmd)return
+ const cmd=e.target.closest('[data-do]')?.dataset.do
+ if(!cmd)return
+ if(cmd.startsWith('app-')||cmd==='back'){phonePage=cmd==='back'?'':cmd.slice(4);showPhone();return}
  let msg='',o=riding||near()
  const out=outing.action(cmd,pos(),room>=0)
  if(out?.isVector3){race=-1;marker=out;togglePhone();notify('已开启导航');return}
- if(typeof out==='string'){showPhone(out);$('phone details').open=true;notify(out);return}
+ if(typeof out==='string'){showPhone(out);return}
  if(cmd==='close')return togglePhone()
  if(cmd==='visit'){const text=visitNext();togglePhone();notify(text);return}
- if(cmd==='track'){life.track=life.track===false;showPhone();return}
+
  if(cmd==='mine'||cmd==='junk'){race=-1;marker=cmd==='mine'?own.root.position.clone():depot.clone();togglePhone();return}
  if(cmd==='paint'||cmd==='tune'){
   let cost=cmd==='paint'?15:40
@@ -1075,23 +1242,26 @@ $('phone').onclick=e=>{
   if(!owned.includes(id)&&cash<30)msg='余额不足'
   else{if(!owned.includes(id)){owned.push(id);cash-=30}style=id;paintJacket();msg='已换上新外套'}
  }else if(cmd==='weather'){weather=(weather+1)%3;nextWeather=time+155;msg='天气已更新'}
- else if(cmd==='dusk'||cmd==='night'){
-  if(heat||riding||race>=0||room>=0)msg='请在无通缉、未比赛时步行到室外'
+ else if(cmd==='dusk'||cmd==='night'||cmd==='midnight'){
+  if(contact.live()||re.live()&&!re.background()&&life.re001?.phase!=='ready')msg='请先结束当前奇遇'
+  else if(heat||riding||race>=0||room>=0)msg='请在无通缉、未比赛时步行到室外'
   else{
-   const hour=cmd==='dusk'?17.7:21
+   const hour=cmd==='dusk'?17.7:cmd==='midnight'?24:21
    time+=((hour-8)*40-time%960+960)%960
-   nextWeather=time+150;lighting(pos(),time,weather);msg=cmd==='dusk'?'傍晚 17:42':'夜间 21:00'
+   nextWeather=time+150;lighting(pos(),time,weather);msg=cmd==='dusk'?'傍晚 17:42':cmd==='midnight'?'凌晨 00:00':'夜间 21:00'
   }
  }
  else if(cmd==='save')msg=writeSave()?'已保存在本机':'浏览器禁止本地存储'
  else{
   if(race>=0)return showPhone('先完成或取消当前挑战')
   marker=cmd==='home'?pt(129,34):doors[+cmd].p.clone()
-  togglePhone();notify(room<0?'已设定目的地':'按 E 离开室内后查看路线');return
+  togglePhone();notify(room<0?'已设定目的地':'回到入口按 E 离开后查看路线');return
  }
  showPhone(msg)
 }
 import {cinema} from './cinema.js'
+import {sceneBudget} from './scene-budget.js'
+const budget=sceneBudget(read,save)
 const post=cinema(r,s,c)
 let cinematic=false
 function setQuality(){
@@ -1102,7 +1272,7 @@ function setQuality(){
  if(!cinematic)post.dispose()
  let low=$('quality').value==='low'
  grassTufts.visible=!low
- r.setPixelRatio(low?.78:Math.min(devicePixelRatio,cinematic?1.15:1.5));r.shadowMap.enabled=!low
+ budget.resize();r.shadowMap.enabled=!low
  save('quality',$('quality').value)
 }
 $('quality').value=read('quality','high');$('quality').onchange=setQuality;setQuality()
@@ -1127,21 +1297,8 @@ function notify(text){$('toast').textContent=text;toast=2.7}
 
 
 
-let alarm,fishing,choice=0
-const floatMesh=new T.Mesh(new T.SphereGeometry(.15,12,8),new T.MeshBasicMaterial({color:0xff4521}))
-const cord=new T.Line(new T.BufferGeometry().setFromPoints([pt(0,0),pt(0,0)]),new T.LineBasicMaterial({color:0xeafffb}))
-s.add(floatMesh,cord);floatMesh.visible=cord.visible=false;cord.frustumCulled=false
-function floatStep(){
- floatMesh.visible=cord.visible=!!fishing
- if(!fishing)return
- floatMesh.position.set(-60,.24+sin(time*6)*.08-(fishing.t<0?.21:0),248)
- const a=cord.geometry.attributes.position
- a.setXYZ(0,player.x,1,player.z);a.setXYZ(1,...floatMesh.position.toArray());a.needsUpdate=true
-}
-const shore=pt(-61,240)
-const home=['电视','冰箱 · 存饭团','冰箱 · 取饭团','储物柜 · 存背包末件','储物柜 · 取末件','镜子 · 换装','睡到下个时段','收藏陈列']
-const fishNames=['银鲫','青鲤','锦鲤','月光鳜']
-function resetExtras(){runMode=false;bagOpen=false;floatMesh.visible=cord.visible=false;alarm=fishing=null;choice=0;life.locker=[];life.fridge=0;life.collection=[];for(const u of cops)u.ramAt=0}
+let alarm
+function resetExtras(){runMode=false;bagOpen=false;alarm=null;life.vignettes={};life.batteryDay=null;life.earCase=null;life.lapChat=0;life.searched={};life.effects={};life.field={};life.rareFind=0;life.locker=[];life.fridge=0;for(const u of cops)u.ramAt=0}
 function reportIncident(text,n,victim){
  if(heat||cops.some(u=>u.v.root.visible&&dist(pos(),u.v.root.position)<26&&!occluded(pos(),u.v.root.position)))return crime(n)
  if(alarm)return
@@ -1151,62 +1308,109 @@ function reportIncident(text,n,victim){
  alarm={witness,text,n,left:3}
 }
 function points(){
- const list=[['钓',shore]]
+ const list=[]
  if(alarm)list.push(['报',alarm.witness.p.root.position])
  return list
 }
-function site(){
- if(riding||room>=0||heat||alarm)return ''
- if(dist(player,shore)<7)return '抛竿'
- return ''
+import {absorb,empower,effectsHUD,effectsStep,treasure,rubbish} from './rewards.js'
+import {foods,books,price,recycle,stationery,windowsMenu,shelves} from './campus-goods.js'
+function consume(n){
+ const [,hp,energy,boost]=foods[n],i=life.bag.indexOf(n)
+ if(i<0)return false
+ life.bag.splice(i,1);life.hp=Math.min(100,life.hp+hp);life.energy=Math.min(100,life.energy+energy)
+ const effect=empower(life,n)
+ handoff.play('eat',n);notify(n+' · '+effect)
+ return true
 }
-function action(){
- if(film||riding||transition)return
- if(room===0){
-  if(heat)return notify('先摆脱追捕')
-  const l=life.locker,b=life.bag,i=b.indexOf('饭团')
-  if(!choice)inside.news(life.news,skyNames[weather]);if(!choice)return notify(life.news+' · '+skyNames[weather]+' · '+(life.lastChase?.score||0)+' 分')
-  if(choice===1&&i>=0){b.splice(i,1);life.fridge++;return notify('冷藏成功')}
-  if(choice===2&&life.fridge){if(take('饭团'))life.fridge--;return}
-  if(choice===3&&b.length&&l.length<30){life.stored=1;l.push(b.pop());return notify('存入 '+l.at(-1))}
-  if(choice===4&&l.length){if(take(l.at(-1)))l.pop();return}
-  if(choice===5){style=owned[(owned.indexOf(style)+1)%owned.length];paintJacket();return notify('已穿戴拥有的外套 '+style)}
-  if(choice===6){time+=90;life.energy=100;return notify('休息 90 秒 · 体力恢复')}
-  if(choice===7)return notify('鱼谱 '+(life.collection.join('、')||'尚无收藏'))
-  return notify('没有可转移的物品或储物柜已满')
- }
- if(room>=0)return
- if(fishing){
-  const t=fishing.t;fishing=null
-  if(t>0||t< -1.55){return notify('脱钩了')}
-  const luck=Math.random()+.006*(life.luck-1)+(weather===1?.06:0)+(surface.night.value>.5?.05:0)
-  const i=luck>.96?3:luck>.8?2:luck>.48?1:0,name=fishNames[i]
-  if(surface.night.value>.5)life.nightFish=1;if(!life.collection.includes(name))life.collection.push(name)
-  const price=[6,12,26,58][i];cash+=price;return notify(name+' · 已出售 ¥'+price)
- }
- const a=site()
- if(heat||alarm)return notify('先脱离追捕')
- if(a==='抛竿'){fishing={t:2+Math.random()*4};beep(380,.14)}
+function buy(n){
+ if(cash<price(n))return notify('余额不足')
+ if(n==='热汤面')return indoorAction()
+ if(take(n))cash-=price(n)
 }
-function extras(dt){floatStep()
+function indoorTargets(){
+ const o=inside.nearby(),t={}
+ if(!o||riding&&o.key!=='exit')return t
+ const offer=(key,label,run)=>t[key]={key,label,run:()=>{
+  if(inside.nearby()!==o)return
+  const a=inside.avatar.root,p=a.position
+  a.rotation.y=Math.atan2(p.x-o.x,p.z-o.z)
+  run()
+ }}
+ if(o.key==='exit')offer('E',o.label,()=>goInside())
+ else if(o.key==='counter'||room===4){
+  const options=o.key==='counter'?windowsMenu[o.index]:o.key==='desk'?['饭团']:shelves[o.index]
+  options.forEach((n,i)=>offer(i?'F':'E',(n==='热汤面'?'堂食 ':'购买 ')+n+' ¥'+price(n),()=>buy(n)))
+ }
+ else if(room===3){
+  if(o.key==='shelf'){
+   const book=Object.keys(books)[o.index]
+   offer('E','翻阅《'+book+'》',()=>{handoff.play('show',book);notify(books[book]);life.energy=Math.min(100,life.energy+12)})
+   offer('F','借走 · 押金 ¥10',()=>{
+    if(life.bag.includes(book)||life.locker.includes(book))return notify('已经借过这本了')
+    if(cash<10)return notify('押金不足')
+    if(take(book))cash-=10
+   })
+  }else{
+   const n=life.bag.find(n=>books[n])
+   offer('E',n?'归还《'+n+'》 · 退 ¥10':'查看借阅规则',()=>{
+    if(!n)return notify('到书架前按 F 借书，带回服务台归还可退 10 元')
+    life.bag.splice(life.bag.indexOf(n),1);cash+=10;handoff.play('give',n);notify('归还成功 · 押金已退')
+   })
+   offer('F','自习一小时',indoorAction)
+  }
+ }
+ else if(o.key==='lectern'){
+  offer('E','交一套文具 · ¥20',()=>{
+   const missing=stationery.filter(n=>!life.bag.includes(n))
+   if(missing.length)return notify('还缺'+missing.join('、')+'，找找各列课桌')
+   for(const n of stationery)life.bag.splice(life.bag.indexOf(n),1)
+   cash+=20;handoff.play('give','笔记本');notify('文具已交给失物招领处 · 收入 ¥20')
+  })
+ }
+ else if(o.key==='class'){
+  const n=stationery[o.index]
+  offer('E','拾取'+n,()=>{
+   const id='desk'+o.index
+   if(life.searched?.[id]===dayNumber())return notify('这列课桌今天已找过')
+   if(take(n))(life.searched??={})[id]=dayNumber()
+  })
+  offer('F','课间休息一小时',indoorAction)
+ }
+ else if(o.key==='locker')offer('E',o.label,()=>openBag(true))
+ else if(o.key==='fridge'){
+  offer('E','冷藏饭团',()=>{
+   const i=life.bag.indexOf('饭团')
+   if(i<0)return notify('背包里没有饭团')
+   life.bag.splice(i,1);life.fridge++;handoff.play('give','饭团');notify('已经冷藏 · 共 '+life.fridge+' 个')
+  })
+  if(life.fridge)offer('F','取回饭团 ×'+life.fridge,()=>{if(take('饭团'))life.fridge--})
+ }else if(o.key==='tv')offer('E',o.label,()=>{inside.news(life.news,skyNames[weather]);notify(life.news)})
+ else if(o.key==='mirror')offer('E',o.label,()=>{
+  if(owned.length<2)return notify('目前只有这一件外套')
+  style=owned[(owned.indexOf(style)+1)%owned.length];paintJacket();notify('已换装')
+ })
+ else{
+  offer('E',o.label,indoorAction)
+  if(o.key==='bed')offer('F','小睡 90 分钟',()=>{if(heat)return notify('先摆脱追捕');time+=90;life.energy=100;notify('体力已恢复')})
+ }
+ return t
+}
+function openBag(store=false){
+ bagOpen=true;$('hud').hidden=false;keys={};firing=false;lens.release();document.exitPointerLock?.()
+ pack.open(store);bagUI()
+}
+function extras(dt){
  const lines=[];
  if(alarm){
   if((alarm.left-=dt)<=0){crime(alarm.n);headline(alarm.text+' · 目击者已报警');alarm=null}
   else lines.push('目击者报警中　'+alarm.left.toFixed(1)+' s')
- }
- if(room===0)lines.push('[ / ] 选择　Enter 使用　B 过夜',home[choice]+'　冷藏 '+life.fridge+'　储物 '+life.locker.length+'/30')
- if(fishing){
-  let t=fishing.t;fishing.t-=dt
-  if(t>0&&fishing.t<=0)beep(960,.2)
-  if(t< -1.55||riding||heat||dist(player,shore)>7){fishing=null;notify('鱼跑了')}
-  else lines.push(t>0?'浮漂起伏 '+('·'.repeat(1+Math.floor(t*3)%3)):'鱼咬钩！E 收竿')
  }
  if(heat)lines.push(['','巡警','巡警','机动组','机动组','特勤组'][stars()]+' · '+(riding?'车辆拦截':'地面搜索'))
  around(dt,lines);const str=lines.join('\n');if($('extra').textContent!==str)$('extra').textContent=str
 }
 
 
-function reset(){voices.clear();revive();resetExtras();hurtAt=-20;patrol.clear();live.reset();chaos.reset();heli.update(0,false);heli.announced=false;airborneSight=false;rotorAt=0;for(const u of cops)u.wait=0;weapon=attackCD=punch=reload=reloading=0;ammo=capacity.slice();firing=false;footReset();quiet=false;lastStage=-2;transition=null;physics.reset();velocity.setScalar(0);impact=landing=boom=stride=0;for(let o of fleet){o.lastBump=-1;o.steer=o.bank=o.tilt=0;if(o.hinges)for(let h of o.hinges)h.rotation.y=0}first=false;film=0;$('cinema').hidden=true;for(let u of cops)u.p.root.visible=u.out=u.v.root.visible=false;room=-1;heat=caught=escape=pulseAt=previousStars=0;police.root.visible=false;camDistance=4.6;filter.reset();
+function reset(){rideStories.end();scenes.stop();field.stop();rummage=null;handoff.clear();request.clear();for(const o of walkers)daily.stop(o);gravityStep(3);for(const o of walkers){o.waveUntil=o.helloAt=0}for(const v of fleet)v.disabledUntil=0;hudBox.clear();director.reset();street.clear();voices.clear();revive();resetExtras();hurtAt=-20;patrol.clear();live.reset();aerial.reset();live.offline=false;chaos.reset();heli.update(0,false);heli.announced=false;airborneSight=false;rotorAt=0;for(const u of cops)u.wait=0;weapon=attackCD=punch=reload=reloading=0;ammo=capacity.slice();firing=false;footReset();quiet=false;lastStage=-2;transition=null;physics.reset();velocity.setScalar(0);impact=landing=boom=stride=0;for(let o of fleet){o.lastBump=-1;o.steer=o.bank=o.tilt=0;if(o.hinges)for(let h of o.hinges)h.rotation.y=0}first=false;film=0;$('cinema').hidden=true;for(let u of cops)u.p.root.visible=u.out=u.v.root.visible=false;room=-1;heat=caught=escape=pulseAt=previousStars=0;police.root.visible=false;camDistance=4.6;filter.reset();
  fleet.forEach((o,i)=>{o.slide=0;o.root.position.copy(slots[i][0]);o.root.rotation.y=-(o.yaw=slots[i][1]);o.speed=0;o.body.rotation.set(0,0,0);o.body.position.y=0;for(let w of o.wheels)w.spring=w.travel=0})
  riding=null;player.set(129.2,0,34.4);hero.root.visible=true;angle=camYaw=vy=look=step=0;pitch=.24;race=-1;marker=null;toast=0;$('toast').textContent=''
 }
@@ -1215,16 +1419,18 @@ import {archive,slotKey,validate} from './archive.js'
 const defaults=structuredClone(life)
 let shot='',nextShot=0,checking=0
 function medals(l=life){return catalog(l,progressOf(l).tasks)}
+import {hudLayout} from './hud-layout.js'
+const hudBox=hudLayout()
 function award(){
  life.medals??={}
  const fresh=[]
  medals().forEach(a=>{const i=a.id
   if(a.value>=a.max&&!life.medals[i]){
-   life.medals[i]=Date.now();fresh.push(a.name)
-   if(i===38){cash+=100;fresh.push('奖金 ¥100')}
+   life.medals[i]=Date.now();fresh.push(a)
+   if(i===38){cash+=100}
   }
  })
- if(fresh.length){$('trophy').textContent='🏆 '+fresh.join(' · ');$('trophy').animate([{opacity:1},{opacity:1,offset:.82},{opacity:0}],{duration:3700});autosave=61}
+ if(fresh.length){hudBox.notify(fresh);autosave=61}
 }
 function carHome(){
  own.root.position.copy(slots[0][0]);own.yaw=slots[0][1];own.root.rotation.set(0,-own.yaw,0)
@@ -1245,16 +1451,15 @@ function unstuck(o){
  }
  notify('附近没有安全落点')
 }
-function clearWorld(){roadsideFX.restore();
+function clearWorld(){rideStories.end();scenes.stop();field.stop();rummage=null;handoff.clear();director.reset();roadsideFX.restore();streetPhysics.restore();
  restoreWalls(blocks);shot='';nextShot=0
- for(const v of fleet.splice(10)){if(v.name==='巡逻警车')v.root.visible=false;else traffic.push(v)}
+ for(const v of fleet.splice(10)){if(v.reBike||v.name==='巡逻警车')v.root.visible=false;else traffic.push(v)}
  slots.length=10
  for(const k of Object.keys(life))delete life[k]
  Object.assign(life,structuredClone(defaults),{bindings:[]},{photos:[],birdPhotos:[],medals:{},done:{}})
  for(const v of fleet){v.damage=0;v.taken=false;v.wreck=v.burning=false;deform(v)}
  for(const o of catList){o.follow=o.scared=0;o.root.position.set(o.x,0,o.z)}
- for(const o of loot)o.ready=0
- for(const o of folks){o.angry=o.down=o.stun=o.pause=o.until=0;o.emotion='平静';o.reportedAt=0}
+ for(const o of folks){o.watch=null;o.pendingDt=o.angry=o.down=o.stun=o.pause=o.until=0;o.emotion='平静';o.reportedAt=0}
  for(const o of traffic){o.wreck=o.burning=false;o.damage=0;deform(o)}
  autosave=0;checking=0
  reset()
@@ -1264,6 +1469,7 @@ function newRun(){
  clearWorld();time=weather=style=bonus=best=elapsed=0;cash=120;owned=[0];nextWeather=155;repaint();paintJacket();start();writeSave()
 }
 function diary(dt){
+ contact.give();re.collect();if(life.tea>0)life.tea=Math.max(0,life.tea-dt)
  life.seconds=(life.seconds||0)+dt;life.peak=Math.max(life.peak||0,stars())
  life.top=Math.max(life.top||0,Math.abs(riding?.speed||0)*3.6)
  checking-=dt;if(checking<=0||autosave>=60){checking=.4;award()}
@@ -1278,33 +1484,78 @@ function complete(id){
  life.done??={};life.done[id]=1;autosave=61
 }
 const roadsideFX=roadside(obstacles,fx)
+const streetPhysics=movableWorld(obstacles,fx,bakeShadows,
+ (x,z,r)=>!within(x,z,campus)||blocks.some(b=>!b.gone&&x>=b.l-r&&x<=b.h+r&&z>=b.u-r&&z<=b.b+r&&within(x,z,b.p,r)),
+ (kind,speed)=>materialHit(({bench:'hit_tree_mid',bin:'bounce_small',tree:'hit_tree_mid',bush:'hit_bush',locker:'crumple_mid'})[kind]||'hit_post',Math.min(.58,speed*.03)))
 let bagOpen=false
 function around(dt,lines){
+ if(contact.hint())lines.push(contact.hint())
+ if(life.lowG>time)lines.push('低重力　'+Math.ceil(life.lowG-time)+' s')
+ if(life.skyQueue?.length)lines.push('奇遇奖励待领取 · 腾出背包位置')
+ if(life.tea>0)lines.push('珍珠奶茶　'+Math.ceil(life.tea)+' s')
+ if(life.milkDue>0)lines.push('奶茶待领取 ×'+life.milkDue+' · 腾出背包后自动领取')
  if(room<0&&roomNear()>=0&&!life.visited.includes(roomNear()))lines.push('首次探索 · 主线进度与奖金')
- if(room<0&&dist(pos(),shore)<12&&life.collection.length<4)lines.push('鱼类图鉴 '+life.collection.length+'/4')
  
  
  if(caught>0)lines.push('逮捕倒计时 '+Math.max(0,2.9-caught).toFixed(1)+'s · 拉开距离')
  bagUI()
 }
-import {inventory,canTake,layout,catalogBag} from './inventory.js'
+import {inventory,canTake,layout} from './inventory.js'
+const tossed=[]
+function toss(p,range,force){
+ streetPhysics.pulse(p,range,force)
+ for(const o of [...fleet,...folks]){
+  const obj=o.root||o.p.root
+  if(!obj.visible||o===riding||obj===contact.lifting||o.dead||o.scripted||o.down||dist(obj.position,p)>range||tossed.some(x=>x.obj===obj))continue
+  tossed.push({obj,t:0,height:force*.4})
+ }
+}
+function gravityStep(dt){
+ for(let i=tossed.length-1;i>=0;i--){
+  const a=tossed[i]
+  a.t=Math.min(1,a.t+dt/1.85)
+  a.obj.position.y=4*a.t*(1-a.t)*a.height
+  if(a.t>=1)tossed.splice(i,1)
+ }
+}
 function quickUse(n){
+ if(foods[n])return consume(n)
+ if(books[n]&&life.bag.includes(n)){handoff.play('show',n);notify(books[n]);return true}
+ if(stationery.includes(n))return false
+ if(n==='异常曝光的照片'||n==='不属于地球的金属')return false
+ if(n==='未知立方体'||n==='重力发生器'){
+  if(room>=0||riding||transition||seat||!life.bag.includes(n)){notify('步行到室外使用');return false}
+  const cube=n==='未知立方体',key=cube?'cubeAt':'pulseAt'
+  if(life[key]>time){notify('冷却中 · '+Math.ceil(life[key]-time)+' 秒');return false}
+  handoff.play('show',n);life[key]=time+(cube?180:30)
+  if(cube){life.lowG=time+15;streetPhysics.pulse(player,9,1)}
+  else{toss(player,13,14);shake(.25)}
+  fx.burst(player,'impact');beep(83,.9);notify(n+' · 已激活');return true
+ }
+ if(n==='珍珠奶茶'){
+  const i=life.bag.indexOf(n);if(i<0)return false
+  life.bag.splice(i,1);life.hp=Math.min(100,life.hp+30);life.energy=100;life.tea=60
+  handoff.play('eat',n);re.sip();notify('珍珠奶茶 · 体力充满，60 秒内跑步消耗减半');return true
+ }
  if(n==='饭团')useItem(true)
  else{notify(n==='猫粮'?'靠近猫按 E 喂食':'东门回收站按 E 出售');return false}
  return true
 }
-const pack=inventory($('pack'),life,{unlock,equipment,active:()=>weapon,use:quickUse,close(){
+const pack=inventory($('pack'),life,{transfer:(store,n)=>{handoff.play(store?'give':'receive',n);writeSave()},discard:n=>handoff.play('drop',n),unlock,equipment,active:()=>weapon,use:quickUse,close(){
  bagOpen=false;bagUI();lock()
 }})
 function bagUI(){
  const el=$('pack')
  el.hidden=atlas||phone||!!film||!bagOpen&&(!!riding||room>=0)
- if(!el.hidden)pack.paint(bagOpen)
+ if(!el.hidden||!bagOpen)pack.paint(bagOpen)
 }
 function packKey(k){pack.key(k)}
 
 reset()
 function control(dt){
+ if(rideStories.locked)return
+ if(field.fishing.active)return
+ if(contact.locked())return
  if(seat){
   angle+=wrap(seat.yaw-angle)*(1-Math.exp(-dt*13))
   hero.root.rotation.y=-angle
@@ -1313,7 +1564,7 @@ function control(dt){
   return
  }
  if(vault){
-  if(vaultStep(vault,hero,dt)){vault=null;landing=.11;stride=0;sound?.hit(390,.18,.37)}
+  if(vaultStep(vault,hero,dt)){vault=null;landing=.11;stride=0;materialHit('hit_ground_soft',.32)}
   return
  }
  let key=k=>keys[k]?1:0,f=key('KeyW')-key('KeyS'),d=key('KeyD')-key('KeyA'),run=runMode
@@ -1321,13 +1572,15 @@ function control(dt){
  if(riding){
   let o=riding,p=o.root.position,brake=key('Space')
   const old=o.yaw
-  if(o.wreck){o.speed=0;return}
-  drive(o,dt,f,d,brake,weather===1,paved)
+  if(o.wreck||o.disabledUntil>time){o.speed=0;return}
+  drive(o,dt,f,d,brake,surface.rain.value>.25,paved)
   if(first&&look>0)camYaw+=wrap(o.yaw-old)
   let dir=forward(o.yaw),q=p.clone().addScaledVector(dir,dt*o.speed).addScaledVector(forward(o.yaw+pi/2),dt*o.slide)
   if(!(o.air&&p.y>2)){
    const probe=q.clone().addScaledVector(dir,(o.speed<0?-1:1)*(o.bike?.6:1.21))
+   if(p.y<1.1)streetPhysics.hit(q,o,dir,dt)
    roadsideFX.hit(probe,o,dir);roadsideFX.hit(q,o,dir)
+   if(re.contact(probe,o)){o.speed*=.35;fx.burst(probe,'impact');impact=.21}
    const collider=patrol.collision(probe.x,probe.z,o.bike?.36:.94,o)
    if(collider?.box&&!o.bike&&Math.abs(o.speed)>10){
     const firstBreak=patrol.gates.find(g=>g.bars.includes(collider))
@@ -1339,7 +1592,7 @@ function control(dt){
    }
   }
   if(!(o.air&&p.y>2)&&((o.bike?[-.6,.6]:[-1.21,0,1.21]).some(l=>blocked(q.x+l*dir.x,q.z+l*dir.z,o.bike?.36:.91,o))||traffic.some(v=>race<0&&dist(q,v.root.position)<2.8&&dist(q,v.root.position)<dist(p,v.root.position)))){
-if(damageAt(o.speed)&&time-(o.lastBump??-1)>.65){o.lastBump=time;impact=Math.min(.33,Math.abs(o.speed)*.017);sound?.hit(1300,.36,.54);sound?.space.crash(Math.abs(o.speed),Math.abs(o.speed)>18);sample('impactMetal_heavy_000',Math.min(.62,Math.abs(o.speed)/39));if(Math.abs(o.speed)>18)sample('impactGlass_heavy_000',.53);const end=o.speed>0?-1:1
+if(damageAt(o.speed)&&time-(o.lastBump??-1)>.65){o.lastBump=time;impact=Math.min(.33,Math.abs(o.speed)*.017);if(!collisionAudio(o.speed))sound?.space.crash(Math.abs(o.speed),Math.abs(o.speed)>18);const end=o.speed>0?-1:1
  const side=forward(o.yaw+pi/2),nose=q.clone().addScaledVector(dir,-end*1.86)
  const touch=[-1,1].filter(k=>blocked(nose.x+side.x*k*.79,nose.z+side.z*k*.79,.35,o))
  fx.burst(nose.clone().add(new V(0,.86,0)),Math.abs(o.speed)>18?'glass':'impact')
@@ -1359,16 +1612,16 @@ if(damageAt(o.speed)&&time-(o.lastBump??-1)>.65){o.lastBump=time;impact=Math.min
   if(look<=0)camYaw+=wrap(o.yaw+Math.atan2(o.slide,Math.max(5,Math.abs(o.speed)))*.38-camYaw)*(1-Math.exp(-dt*(first?16:5.1+Math.abs(o.speed)*.11)))
  }else{
   let dir=forward(camYaw).multiplyScalar(f).addScaledVector(forward(camYaw+pi/2),d).normalize()
-  run=run&&!winded&&life.energy>1
+  run=run&&(!winded&&life.energy>1||life.effects?.耐力?.value>0)
   if(run){quiet=false}
-  let speed=quiet?1.32:run?(bonus>0?9:7):3.65,prev=player.clone()
+  let speed=quiet?1.32:run?(bonus>0||life.effects?.疾跑?9:7):3.65,prev=player.clone()
   velocity.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(player.y?3.7:d||f?12:17)))
 
   const dx=velocity.x*dt,dz=velocity.z*dt
   if(!blocked(player.x+dx,player.z,.29))player.x+=dx;else velocity.x=0
   if(!blocked(player.x,player.z+dz,.29))player.z+=dz;else velocity.z=0
   jumpQueue=Math.max(0,jumpQueue-dt)
-  vy-=20*dt;player.y=Math.max(0,player.y+vy*dt)
+  vy-=(life.lowG>time?7:20)*dt;player.y=Math.max(0,player.y+vy*dt)
   if(!player.y){if(vy< -3){landing=.13;sound?.hit(350,.24,.64)}vy=0
    if(jumpQueue>0){jumpQueue=0;vy=7.1}
   }
@@ -1379,7 +1632,7 @@ if(damageAt(o.speed)&&time-(o.lastBump??-1)>.65){o.lastBump=time;impact=Math.min
   if(!player.y&&Math.floor(lastStep/pi)!==Math.floor(step/pi)){
    const hard=paved(player.x,player.z),power=quiet?.08:.19+.13*stride
    if(!stepSound(hard?'concrete':'grass',power*1.36))sound?.hit(hard?620+Math.random()*120:1180+Math.random()*360,hard?.11:.17,power)
-   if(weather===1)sound?.hit(3300,.14,power*.35)
+   if(surface.drops>.18)sound?.hit(3300,.14,power*.35)
   }
   const facing=weapon||punch||lens.held||first
   if(!facing&&moved>.00001)angle+=wrap(Math.atan2(velocity.x,-velocity.z)-angle)*(1-Math.exp(-dt*15))
@@ -1395,23 +1648,23 @@ const checkpoint=new T.Group();s.add(checkpoint)
 const glow=new T.MeshBasicMaterial({color:0xffb530,transparent:true,opacity:.68,side:T.DoubleSide})
 const hoop=new T.Mesh(new T.TorusGeometry(3.4,.135,8,48),glow);hoop.rotation.x=pi/2;hoop.position.y=.14;checkpoint.add(hoop)
 const beacon=new T.Mesh(new T.OctahedronGeometry(.75),glow);checkpoint.add(beacon)
-function goal(){return race>=0?route[race]:marker}
+function goal(){return rideStories.goal|| (race>=0?route[race]:marker)}
 function progress(dt){
  let target=goal()
- if(target&&dist(target,pos())<(race>=0?5:3)){
+ if(!rideStories.goal&&target&&dist(target,pos())<(race>=0?5:3)){
   if(race<0){notify('已到达标记地点');marker=null}
 
   else{
    beep(670,.15)
    if(++race===route.length){
-    complete(21);race=-1;cash+=60
+    complete(21);life.lapChat=elapsed;race=-1;cash+=60
     if(!best||elapsed<best){best=elapsed;save('best',best);notify('新纪录　'+elapsed.toFixed(2)+' 秒')}
     else notify('完赛　'+elapsed.toFixed(2)+' 秒')
    }else if(race===1){elapsed=0;notify('计时开始')}
   }
  }
  if(race>0)elapsed+=dt
- target=goal();checkpoint.visible=!!target
+ target=goal();checkpoint.visible=!!target&&!doors.some(d=>dist(d.p,target)<1)
  if(target){checkpoint.position.copy(target);beacon.position.y=3.3+.25*sin(time*3);beacon.rotation.y=time*2}
 }
 const cast=new T.Raycaster(),wallDistance=cameraGrid(T,walls)
@@ -1421,11 +1674,11 @@ function camera(dt=.016){
  lens.advance(dt,walkInput())
  const focus=riding?0:lens.focus
  const seated=seat?.blend||0
- const target=(first?69:58+Math.min(10,speed*.46)+(!riding?stride*3:0))-focus*(first?24:16)-seated*3
+ const target=(first?69:58+Math.min(10,speed*.46)*budget.zoom+(!riding?stride*3*budget.sway:0))-focus*(first?24:16)-seated*3
  c.fov=ease(c.fov,target,focus>.01?12:6,dt);c.updateProjectionMatrix()
  boom=ease(boom,(riding?.tilt||0)*7,5,dt)
 
- dash(first&&riding&&!riding.bike&&!riding.air&&!riding.bus?riding:null,weather,time)
+ dash(!rideStories.locked&&first&&riding&&!riding.bike&&!riding.air&&!riding.bus?riding:null,weather,time)
 
  if(!begun){
   c.position.set(123.5+sin(performance.now()*.00019)*4,3.4+cos(performance.now()*.0002),39.2);c.lookAt(128,1.1,29)
@@ -1433,7 +1686,7 @@ function camera(dt=.016){
   hero.root.visible=!first&&(!riding||riding.bike)
   if(first){
    c.position.copy(pos()).addScaledVector(forward(riding?riding.yaw:camYaw),riding&&!riding.bike?2.36:.12)
-   c.position.y+=(riding?.bus?2.12:1.62)-landing-.34*seated+(!riding?.024*stride*sin(step*2)*(1-focus):0)
+   c.position.y+=(riding?.bus?2.12:1.62)-landing-.34*seated+(!riding?.024*budget.sway*stride*sin(step*2)*(1-focus):0)
    c.rotation.order='YXZ';c.rotation.set(-pitch,-camYaw,0)
   }else{
   let aim=pos().clone();aim.y+=(riding?1.16:1.61)-landing-.31*seated+.19*focus
@@ -1446,26 +1699,33 @@ function camera(dt=.016){
   }
   let length=riding?nearCam?4.6:7.6:lens.place(aim,camYaw,cast,wallDistance,!!weapon)
   let offset=forward(camYaw).multiplyScalar(-cos(pitch));offset.y=sin(pitch)
-  length+=boom+speed*.026;cast.set(aim,offset);cast.far=length+.2
+  length+=boom*budget.sway+speed*.026*budget.zoom;cast.set(aim,offset);cast.far=length+.2
   const hit=wallDistance(cast.ray,cast.far)
   if(!riding){
    length=lens.limit(aim,offset,camYaw,length,cast,wallDistance)
    if(length<.86||aim.distanceToSquared(player.clone().setY(aim.y))<.16)hero.root.visible=false
   }else if(hit<cast.far)length=Math.max(.48,hit-.2)
   camDistance=Math.min(length,ease(camDistance,length,focus>.01?11:5.5,dt));length=camDistance
-  c.position.copy(aim).addScaledVector(offset,length);c.position.y=Math.max(.45,c.position.y)
-  c.lookAt(aim.addScaledVector(forward(camYaw),riding?2.9:.75))
+  // Raise the sightline without dragging the chase camera through the ground.
+  if(pitch<0)length=Math.min(length,(aim.y-.42)/Math.max(.01,-sin(pitch)))
+  c.position.copy(aim).addScaledVector(offset,length);c.position.y=Math.max(.42,c.position.y)
+  if(pitch<0){
+   c.rotation.order='YXZ';c.rotation.set(-pitch,-camYaw,0)
+   const weight=clamp(-pitch*5,0,1),soft=c.quaternion.clone()
+   c.lookAt(aim.addScaledVector(forward(camYaw),riding?2.9:.75));c.quaternion.slerp(soft,weight)
+   if(!riding&&pitch<-.92)hero.root.visible=false
+  }else c.lookAt(aim.addScaledVector(forward(camYaw),riding?2.9:.75))
  }
  }
- if(!riding&&weapon)c.rotateX(combat.kick)
- if(impact>.002){c.position.y+=sin(time*91)*impact*.4;c.rotateZ(impact*.085*sin(time*61))}
+ if(!riding&&weapon)c.rotateX(combat.kick*budget.shake)
+ if(impact>.002){c.position.y+=sin(time*91)*impact*budget.shake*.4;c.rotateZ(impact*budget.shake*.085*sin(time*61))}
  sky.position.copy(c.position);sun.target.position.copy(pos())
- lighting(pos(),time,weather)
+ lighting(pos(),time,weather,contact.power());budget.shadow(pos(),speed)
 }
-let ctx,motor,gain
+let ctx
 function audio(){
  if(!ctx&&window.AudioContext){
- ctx=new AudioContext();sound=ambience(ctx);motor=ctx.createOscillator();motor.type='triangle';gain=ctx.createGain();gain.gain.value=0;motor.connect(gain).connect(sound.traffic);motor.start()
+ ctx=new AudioContext();sound=ambience(ctx);
  }
  if(ctx){guns.init(ctx);loadFoley(ctx,sound.fx)}
  ctx?.resume()
@@ -1488,13 +1748,15 @@ function dot(p,r,col){g.beginPath();g.arc(p.x,p.z,r,0,pi*2);g.fillStyle=col;g.fi
 import {guidance} from './guidance.js'
 let pendingPhoto=''
 import {network} from './routing.js'
-const guide=guidance({focusTarget,site,lockers,outing,directions:network(data.roads),doors,depot,ramps,route,own,fleet,catList,resident,staff,jobs,loot,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify,
+const guide=guidance({focusTargets,lockers,outing,directions:network(data.roads,roads),doors,depot,ramps,route,own,fleet,catList,resident,staff,jobs,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify,
  availableSeat,benchAhead,flock,birdView,get:()=>({seat,focused:lens.held,vault,winded,quiet,weather,night:surface.night.value,atlas,p:pos(),room,riding,target:goal(),race,combo,hp:life.hp,weapon,heat,firstView:first,time}),
- mark:p=>{marker=p;race=-1;toggleMap()},reward:v=>cash+=v,capture:name=>pendingPhoto=name,redraw:drawMap})
+ mark:p=>{marker=p;race=-1;toggleMap()},reward:v=>cash+=v,capture:name=>{pendingPhoto=name;scenes.photo()},redraw:drawMap})
 function drawMap(){
  const p=pos(),scale=atlas?1:3.6
- g.setTransform(1,0,0,1,0,0);g.fillStyle='#18323a';g.fillRect(0,0,760,760)
- g.translate(380,380);g.scale(scale,scale);if(!atlas)g.translate(-p.x,-p.z)
+ const width=atlas?760:1144
+ if(radar.width!==width)radar.width=width
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#18323a';g.fillRect(0,0,width,760)
+ g.translate(width/2,380);g.scale(scale,scale);if(!atlas)g.translate(-p.x,-p.z)
  g.drawImage(base.canvas,-380,-380,760,760)
  if(atlas){
   g.font='bold 14px Microsoft YaHei';g.textAlign='center';g.fillStyle='#fff'
@@ -1503,15 +1765,10 @@ function drawMap(){
  for(const gate of patrol.gates)if(gate.root.visible&&!gate.bars.some(b=>b.broken)){
   const q=gate.root.position;g.save();g.translate(q.x,q.z);g.rotate(-gate.root.rotation.y);g.fillStyle='#ff4e21';g.fillRect(-6,-1.35,12,2.7);g.restore()
  }
- for(const [name,p] of points()){
-  g.save();g.fillStyle='#073044';dot(p,10/Math.sqrt(scale),'#073044');g.fillStyle='#61ffdb';g.font='bold '+14/Math.sqrt(scale)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(name,p.x,p.z);g.restore()
- }
  if(heat)patrolMap(g,cops,time)
- if(heat===5&&heli.root.visible){
-  const h=heli.root.position;dot(h,11/Math.sqrt(scale),'#171d2e')
-  g.save();g.fillStyle='#ffcf66';g.font='bold '+(14/Math.sqrt(scale))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('空',h.x,h.z);g.restore()
- }
- guide.draw()
+ const highlights=[...points(),...re.points(),...contact.points()]
+ if(heat===5&&!aerial.down&&heli.root.visible)highlights.push(['空',heli.root.position])
+ guide.draw(highlights)
  if(race>=0){path(g,route.map(t=>[t.x,t.z]));g.strokeStyle='#ffbd4877';g.lineWidth=4;g.stroke()}
  if(goal()){
   let t=goal().clone()
@@ -1527,6 +1784,7 @@ function hud(){
  drawMap()
  const hp=clamp(Math.ceil(life.hp),0,100)
  $('cash').dataset.risk=hp<=25?'low':hp<=50?'warn':'ok'
+ $('boosts').innerHTML=effectsHUD(life)
  $('hpNum').textContent=hp
  $('hpTrack').setAttribute('aria-valuenow',hp)
  for(const bar of $('hpTrack').children)bar.style.transform='scaleX('+hp/100+')'
@@ -1539,7 +1797,7 @@ function hud(){
  showWanted(stars(),cops,caught,escape,atlas||phone||film,airborneSight)
  $('radar').hidden=room>=0
  if(room>=0){
-  $('where').textContent=doors[room].name;$('goal').innerHTML='室内探索　·　P 手机'+(life.track===false?'':'<br>'+progressOf(life).summary)
+  $('where').textContent=doors[room].name;$('goal').textContent=''
   $('speed').textContent='';guide.tips();return
  }
  const p=pos(),close=near(),target=goal()
@@ -1547,8 +1805,7 @@ function hud(){
  $('time').textContent='JIADING  /  '+String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')
  let nearest=blocks.filter(x=>x.name).reduce((a,b)=>dist(p,a.center)<dist(p,b.center)?a:b)
  $('where').textContent=p.x>30&&p.x<136&&p.z>-157&&p.z<57?'田径场':nearest.name+'附近'
- $('goal').innerHTML=atlas?'点击地图放置标记　·　右键清除<br>红色爱车 · 青色其他车辆　 M 返回':target?(race>=0?(race===0?'驶过起点开始计时':'环场计时　'+race+'/9　'+elapsed.toFixed(1)+' s'):'目的地')+'<br>◆　'+Math.round(dist(p,target))+' m　'+(race>=0?'G 取消':'M 地图'):'自由探索　 /　 P 手机<br>环场纪录　'+(best?best.toFixed(2)+' s':'暂无')
- if(!atlas&&race<0&&life.track!==false)$('goal').innerHTML+='<br><span class="tracking">'+progressOf(life).summary+'</span>'
+ $('goal').textContent=!atlas&&target?(race>=0?(race===0?'驶过起点':race+'/9 · '+elapsed.toFixed(1)+'s')+' · ':'')+'◆ '+Math.round(dist(p,target))+' m':''
  guide.tips()
  $('speed').innerHTML=riding?riding.name+'　'+(riding.air?'飞行':riding.speed<-.1?'R':Math.abs(riding.speed)<.12?'N':'D'+(1+Math.floor(Math.abs(riding.speed)/7)))+'　'+(100-(riding.damage||0))+'%<br><strong>'+Math.round(Math.abs(riding.speed)*3.6)+'</strong> km/h':''
 
@@ -1563,7 +1820,7 @@ function start(){
  lock();enterScreen()
  audio();hud()
 }
-function pause(){bagOpen=false;lens.release();conversation=null;$('dialog').hidden=true;writeSave();phone=false;$('phone').hidden=true;filter.reset();
+function pause(){field.station.stop();field.fishing.press(false);bagOpen=false;lens.release();street.clear();voices.clear();writeSave();phone=false;$('phone').hidden=true;filter.reset();
  active=false;keys={};atlas=false;drag=null;lookReady=false;$('home').hidden=false;$('hud').hidden=true;$('restart').hidden=false
  $('start').innerHTML='继续漫游<b>↗</b>';document.exitPointerLock?.();ctx?.suspend()
 }
@@ -1579,14 +1836,14 @@ document.onfullscreenchange=()=>{filter.reset();if(active&&!document.fullscreenE
 onblur=()=>{if(active)pause()}
 $('world').onclick=()=>{if(active&&!atlas&&!phone&&!bagOpen&&!document.pointerLockElement)lock()}
 $('world').onmousedown=e=>{if(active&&!atlas&&!phone&&!bagOpen&&!document.pointerLockElement&&e.button===0)drag={x:e.clientX,y:e.clientY}}
-function walkInput(){return !bagOpen&&active&&!atlas&&!phone&&!film&&!riding&&!transition&&room<0}
+function walkInput(){return !field.special&&!bagOpen&&active&&!atlas&&!phone&&!film&&!riding&&!transition&&room<0}
 $('world').oncontextmenu=e=>e.preventDefault()
 $('world').addEventListener('mousedown',e=>{if(e.button===2&&walkInput()){lens.press();hud()}})
 $('world').addEventListener('wheel',e=>{
  if(!walkInput()||first||e.ctrlKey)return
  e.preventDefault();lens.scroll(e.deltaY)
 },{passive:false})
-onmouseup=e=>{if(e.button===0){drag=null;firing=false};if(e.button===2)lens.release()}
+onmouseup=e=>{if(e.button===0){field.fishing.press(false);drag=null;firing=false};if(e.button===2)lens.release()}
 onmousemove=e=>{
  if(!active||bagOpen||atlas||phone||room>=0||film)return
  let dx,dy
@@ -1620,41 +1877,49 @@ radar.onclick=e=>{
 onkeyup=e=>{keys[e.code]=false}
 onkeydown=e=>{
  if(!active||film)return
+ if(rideStories.active&&!atlas&&!phone&&!bagOpen&&e.code!=='Escape'){
+  if(e.code==='KeyE'&&rideStories.touch&&!e.repeat){e.preventDefault();rideStories.touch.run();return}
+  if(rideStories.locked||e.code==='KeyG'||(['chase','follow'].includes(rideStories.active.phase)&&['KeyF','KeyR'].includes(e.code))){e.preventDefault();return}
+ }
+ if(contact.locked()&&e.code!=='Escape')return
  const tab=e.code==='Tab',back=e.code==='Escape'||tab&&(atlas||phone)
  if((back||tab)&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
  if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
  let k=back?'Escape':e.code
- if(conversation){if(k==='Escape'&&!e.isComposing)closeTalk();return}
+ if(field.fishing.active&&k!=='Escape'){
+  if(k==='KeyF'){field.stop();hud()}
+  e.preventDefault();return
+ }
+ if(field.cat&&k!=='Escape'&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space'].includes(k))return
  if(vault&&k!=='Escape')return
- if(k==='KeyP'&&!atlas){togglePhone();return}
- if(phone){if(k==='Escape')togglePhone();return}
+ if(k==='KeyP'&&!atlas&&!bagOpen){togglePhone();return}
+ if(phone){if(k==='Escape'){if(phonePage){phonePage='';showPhone()}else togglePhone()}return}
  if(bagOpen){e.preventDefault();if(tab){bagOpen=false;bagUI();lock()}else packKey(k);return}
- if(!atlas&&!transition&&tab){bagOpen=true;$('hud').hidden=false;keys={};firing=false;lens.release();document.exitPointerLock?.();pack.open();bagUI();return}
+ if(!atlas&&!transition&&tab){openBag();return}
  if(transition&&k!=='Escape'){
   if(k==='KeyG'&&!transition.exit)transition.race=true
   if(/^Key[WASD]$|^Shift|^Space$/.test(k))keys[k]=true
   return
  }
+ if(!atlas&&k==='KeyE'&&scenes.touch){e.preventDefault();scenes.touch.run();hud();return}
  if(seat&&!atlas&&!['Escape','KeyM','KeyC','KeyK'].includes(k)){
   if(k==='Space')e.preventDefault()
-  if(['KeyE','KeyW','KeyA','KeyD','KeyS','Space'].includes(k))seat.leaving=true
+  if(['KeyF','KeyW','KeyA','KeyD','KeyS','Space'].includes(k))seat.leaving=true
   return
  }
- if(!atlas&&room===0&&k==='Enter'){action();return}
- if(!atlas&&room===0&&['BracketLeft','BracketRight'].includes(k)){choice=(choice+(k==='BracketRight'?1:home.length-1))%home.length;return}
  if((k==='KeyF'||k==='KeyE')&&!atlas){
   e.preventDefault?.()
-  if(room>=0){if(k==='KeyE')goInside()}
-  else if(riding){if(k==='KeyF')board();else if(riding.bike&&roomNear()>=0)goInside()}
-  else {
-   const t=focusTarget()
-   if(!t)notify(k==='KeyF'?'靠近并对准载具':'靠近并对准互动目标')
-   else if(k==='Key'+(t.key||'E'))t.run()
-   else notify((t.key||'E')+' · '+t.label)
+  if(room>=0){const t=indoorTargets()[k.slice(-1)];if(t)t.run();else if(k==='KeyE')notify('靠近设施互动，回到入口离开')}
+  else if(riding&&k==='KeyF')board()
+  else{
+   const t=focusTargets()[k.slice(-1)]
+   if(t)t.run()
+  
+   else if(!riding)notify(k==='KeyF'?'靠近载具或长椅':'靠近可互动目标')
   }
   hud();return
  }
- if(room>=0&&k!=='Escape'){if(k==='KeyB')indoorAction();keys[k]=true;return}
+ if(room>=0&&k!=='Escape'){keys[k]=true;return}
  if(k==='Escape'){if(atlas)toggleMap();else pause();return}
  if(k==='KeyM'){toggleMap();return}
  if(atlas)return
@@ -1664,8 +1929,9 @@ onkeydown=e=>{
  if(k==='Space'){e.preventDefault();jumpOrVault()}
  if(k==='KeyO'&&!riding){runMode=false;quiet=!quiet;notify(quiet?'轻步 · 冲刺或 O 恢复':'正常步行')}
  if(k==='KeyK'){
+  if(contact.photo())return
   if(lens.held&&!riding){
-   pendingPhoto='随拍-'+Date.now()
+   scenes.photo();pendingPhoto='随拍-'+Date.now()
    $('flashShot').animate([{opacity:.7},{opacity:0}],{duration:260})
   }else guide.picture()
  }
@@ -1687,32 +1953,36 @@ onkeydown=e=>{
  }
 }
 worldClick()
-function worldClick(){ $('world').addEventListener('mousedown',e=>{if(!e.button&&document.pointerLockElement&&walkInput()){firing=true;strike()}}) }
+function worldClick(){ $('world').addEventListener('mousedown',e=>{if(!e.button&&active&&field.fishing.active){field.fishing.press(true);return}if(!e.button&&document.pointerLockElement&&walkInput()){firing=true;strike()}}) }
 let last=performance.now(),tick=0
 let nextFeed=0
 function frame(now){
  const frameTime=(now-last)/1000,dt=combat.clock(clamp(frameTime,0,.1));last=now
  if(active&&!atlas&&!phone&&!film&&!bagOpen){
   time+=dt;look-=dt;autosave+=dt
+  budget.step(frameTime,pos(),[...fleet,...traffic,...cops.map(u=>u.v)],surface.night.value)
   let [mx,my]=filter.take(dt)
-  if(mx||my){camYaw+=mx;pitch=clamp(pitch+my,-.08,.94);look=1.6}
+  if(mx||my){camYaw+=mx;pitch=clamp(pitch+my,-1.54,1.14);look=1.6}
   if(room<0){
+   director.step(dt,{p:pos(),car:riding,time,heat,race,weather,film})
    driveTraffic(dt)
    if(transition)boarding(Math.min(.14,Math.max(dt,frameTime)));else physics.advance(dt,control)
    track(riding);impact*=Math.exp(-dt*9);landing*=Math.exp(-dt*14)
-   progress(dt);simulation(dt);gunStep(dt);chaos.update(dt,time,vehicles());if(!film)wanted(dt)
+   progress(dt);simulation(dt);gunStep(dt);
+   gravityStep(dt);if(contact.lift>0){hero.root.position.y=contact.lift;hero.root.visible=!contact.locked()||life.contact.t<4}
+   chaos.update(dt,time,vehicles());if(!film)wanted(dt)
   }
+  checkEntrance();searchStep();field.step(dt);rideStories.step(dt);scenes.step(dt)
   extras(dt)
   events(dt)
-  diary(dt);if(autosave>=60){if(!writeSave())notify('自动保存失败 · 检查存储空间');autosave=0}
+  diary(dt);if(autosave>=60&&!rideStories.locked){if(!writeSave())notify('自动保存失败 · 检查存储空间');autosave=0}
   if(tick%6===0)for(let d of doors)d.tag.visible=dist(pos(),d.p)<60
   if((toast-=dt)<=0)$('toast').textContent=''
   if(tick++%4===0)hud()
  }
- if(conversation){conversation.p.speak(now*.001);if(conversation.umbrella?.visible)conversation.p.shelter()}
  if(!begun||active&&!atlas&&!phone){
   if(!begun)for(let o of walkers)o.p.root.position.copy(o.a).addScaledVector(o.d,o.t)
-  if(film)tickFilm(dt);else camera(dt)
+  if(film)tickFilm(dt);else{camera(dt);contact.camera()}
 
 
 
@@ -1727,36 +1997,46 @@ function frame(now){
 
  }
  c.updateMatrixWorld()
- voices.step(Math.min(.1,frameTime),conversation,pos(),active&&!phone&&!atlas&&!film&&!bagOpen&&!heat&&room<0&&Math.abs(riding?.speed||0)<5,weather===1,surface.night.value>.5)
- if(gain){
-  let v=Math.abs(riding?.speed||0)
-  sound.field(time,pos(),camYaw,traffic,surface.night.value,weather===1,room)
+ re.display(active?dt:0,active&&!atlas&&!phone&&!film&&!bagOpen&&room<0,first,angle)
+ street.tick(pos());voices.step(Math.min(.1,frameTime),null,pos(),active&&!phone&&!atlas&&!film&&!bagOpen&&room<0&&(street.focus||re.talking()||!heat&&Math.abs(riding?.speed||0)<5),surface.drops>.18,surface.night.value>.5)
+ contact.display(active&&!atlas&&!phone&&!bagOpen&&!film&&room<0)
+ if(active&&!atlas&&!phone&&!bagOpen&&!film){
+  scenes.caption();rideStories.display();hudBox.next(Math.min(.15,frameTime))
+  if(!$('speech').hidden)$('reLine').hidden=true
+  hudBox.arrange()
+  if(!$('speech').hidden&&$('speech').style.visibility==='hidden'&&re.talking()){
+   $('reLine').hidden=false;hudBox.arrange()
+  }
+ }
+ if(sound){
+  sound.field(time,pos(),camYaw,traffic,surface.night.value,surface.drops>.18,room)
   sound.levels(active&&!atlas&&!phone?Number($('vol').value):0,room>=0,first&&riding&&!riding.bike,+$('ambientVol').value,+$('trafficVol').value,+$('actionVol').value)
-  sound.update(riding,weather===1,keys.KeyW)
+  sound.update(riding,surface.drops>.18,keys.KeyW,!!riding&&!paved(pos().x,pos().z),surface.wind.value)
   if(active&&!phone&&!atlas){
    const yaw=camYaw
-   sound.space.update(time,room,pos(),yaw,cops,film?0:heat,occluded,folks,sound.hit)
+   sound.space.update(time,room,pos(),yaw,cops,film?0:heat,occluded,folks,sound.hit,heli.root.visible&&!aerial.down?heli.root.position:null,live.craft.visible&&!live.offline?live.craft.position:null)
    sound.space.step(room,room>=0?inside.avatar.root.position:player,(f,d,v)=>{if(!stepSound(room===0?'wood':'concrete',v))sound.hit(f,d,v)})
   }
-  motor.frequency.setTargetAtTime(42+v*1.5+v%7*6,ctx.currentTime,.08)
-  gain.gain.setTargetAtTime(active&&riding&&!riding.bike&&!phone&&!atlas?(.036+v*.0018):0,ctx.currentTime,.05)
+
  }
 
- guns.view(!riding&&!film&&room<0&&begun?weapon:0,first,dt,Math.max(0,punch/.32),reload?Math.sin(pi*reload/reloadTime[reloading]):0,{focus:lens.focus,hand,stage:combat.stage,punch,step,stride,time,color:outfits[style],show:!riding&&!film&&room<0&&begun})
+ const gesture=handoff.sample(riding||film||!begun||contact.locked())
+ guns.view(!gesture&&!contact.locked()&&!riding&&!film&&room<0&&begun?weapon:0,first,dt,Math.max(0,punch/.32),reload?Math.sin(pi*reload/reloadTime[reloading]):0,{gesture,focus:lens.focus,hand,stage:combat.stage,punch,step,stride,time,color:outfits[style],show:!contact.locked()&&!riding&&!film&&room<0&&begun})
  $('pulse').style.opacity=active&&!phone&&!film?Math.max(flashing,heat?.19+.12*sin(time*9):0):0
  $('aim').classList.toggle('confirmed',combat.flash>0)
  $('aim').style.transform='scale('+(1+combat.bloom*.96+(weapon?stride*.32:0)-lens.focus*.19)+')'
- $('aim').hidden=!active||phone||atlas||room>=0||film||riding||bagOpen
+ $('aim').hidden=field.special||!active||phone||atlas||room>=0||film||riding||bagOpen
 
- if(room>=0)inside.render(r,active&&!phone?keys:{},active&&!phone?dt:0,time)
+ if(room>=0)inside.render(r,active&&!phone?keys:{},active&&!phone?dt:0,time,handoff.draw)
  else{
+  handoff.draw(hero,s,first?guns.palm:null);field.draw(hero,camYaw,pitch,stride);scenes.draw();rideStories.draw()
   weatherFX(weather,clamp(ambient.intensity/1.65,0,1),pos(),active&&!phone&&!atlas?dt:0)
   shadowPass(hero.root,[...fleet,...traffic],folks)
   outing.lights(c,riding,time,dt,beep,active&&!atlas&&!phone&&!film)
   beams()
   const feed=$('feed')
-  feed.hidden=!live.watching||!!film||atlas||phone||room>=0
-  if(!feed.hidden&&now>nextFeed){
+  feed.hidden=!(live.watching||aerial.lost&&stars()===5)||!!film||atlas||phone||room>=0
+  if(!feed.hidden&&aerial.lost){if(now>nextFeed){aerial.staticFrame(feed);nextFeed=now+70}}else if(!feed.hidden&&now>nextFeed){
    nextFeed=now+50
    const was=hero.root.visible,ratio=r.getPixelRatio(),view=r.getViewport(new T.Vector4()),clip=r.getScissor(new T.Vector4()),test=r.getScissorTest()
    const w=Math.min(384,r.domElement.width,Math.floor(r.domElement.height*16/9)),h=Math.floor(w*9/16)
@@ -1768,12 +2048,14 @@ function frame(now){
    live.craft.visible=true;hero.root.visible=was
   }
   if(cinematic)post.draw(dt,surface.night.value);else r.render(s,c)
+  budget.measure()
   if(active&&now>nextShot){nextShot=now+5000;snapshot()}
   if(pendingPhoto){
    const name=pendingPhoto;pendingPhoto=''
    r.domElement.toBlob(blob=>{if(!blob)return;const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='嘉定风云-'+name+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)},'image/jpeg',.94)
   }
  }
+ scenes.finish();field.fishing.finish();handoff.finish()
  requestAnimationFrame(frame)
 }
 checkpoint.visible=false
@@ -1792,7 +2074,8 @@ requestAnimationFrame(frame)
 
 
 
-$('prefs').onclick=()=>{$('prefsPage').hidden=false;$('bindPage').hidden=true}
-$('binds').onclick=()=>{$('prefsPage').hidden=true;$('bindPage').hidden=false}
+for(const [button,page] of [['prefs','prefsPage'],['displayTab','displayPage'],['binds','bindPage']]){
+ $(button).onclick=()=>{for(const id of ['prefsPage','displayPage','bindPage'])$(id).hidden=id!==page}
+}
 
 

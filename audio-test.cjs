@@ -12,6 +12,7 @@ window.checkSamples=async()=>{
 import {ambience} from './sound.js'
 window.measure=async(x,occluded,room,traffic)=>{
  const ctx=new OfflineAudioContext(2,24000,24000),audio=ambience(ctx)
+ await audio.space.ready
  audio.levels(1,room>=0,false,0,traffic,0)
  audio.space.update(1,room,{x:0,z:0},0,[{v:{root:{position:{x,z:0},visible:true}}}],1,()=>occluded,[],audio.hit)
  const out=await ctx.startRendering()

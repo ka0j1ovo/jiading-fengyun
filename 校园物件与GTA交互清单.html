@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嘉定风云 · 物件手册</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:5vw;max-width:1120px;background:#f6f3ea;color:#122e33;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}h1{font-size:clamp(30px,5vw,58px);margin:10px 0}h2{margin-top:2em}h3{font-size:1em}a{color:#08675a}nav{display:flex;flex-wrap:wrap;gap:18px}small,b{color:#107668}article{background:white;padding:1.25em;border-radius:14px;margin:20px 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #ccd5cc;padding:10px 7px}th{background:#1a4648;color:white}td:first-child{color:#147360;font-variant-numeric:tabular-nums}td:nth-child(2){font-weight:650;min-width:6em}td:nth-child(3){min-width:6em}tr:nth-child(even){background:#e9ede4}button{cursor:pointer;padding:.65em 1.1em;border-radius:2em;margin:3px;border:1px solid #b7c6be;background:transparent;color:inherit}button[aria-pressed=true]{background:#184545;color:white}@media(max-width:610px){td,th{font-size:13px;padding:6px 3px}body{padding:12px}table{line-height:1.45}}@media print{button,nav{display:none}tr{break-inside:avoid}}
+</style>
+<small>嘉定风云　 /　 探索手册</small><h1>东西藏在哪儿？</h1>
+<nav><a href="#campus">校园环境交互 30 项</a><a href="#gta">GTA 交互参考 20 项</a><a href="#map">地图图标</a></nav>
+<article>走进建筑正面的黄色门框。靠近货架、窗口或课桌，看右下角的 E 和 F 提示。<br>室外翻垃圾桶、开补给柜需要两秒。搜完一个点，游戏里的第二天才能再搜。长椅按 F 坐下，加快体力恢复。背包满了就去 2 号宿舍右墙边的储物柜。</article>
+<h2 id="campus">01　校园环境交互 30 项</h2><p>16 项已接入，含此前已有玩法。其余 14 项供挑选，暂未加入游戏。</p>
+<div id="tabs"></div><table><thead><tr><th>编号</th><th>环境物件</th><th>状态</th><th>能做什么</th></tr></thead><tbody id="mine"></tbody></table>
+<details><summary>查看垃圾桶概率和垂钓操作</summary><p>旧报纸、旧瓶、废书、易拉罐和纸箱各有 18.4% 的概率，合计 92%，6% 是铜线圈，1.4% 是老式相机，0.45% 是银怀表，0.14% 是金怀表，0.01% 是红宝石戒指。</p><p>在南岸木台按 E 抛竿。看到咬钩提示按左键，鱼挣扎时松开，平静时按住。F 离开。参考 <a href="https://github.com/jmalcolmo/fishing">Godot Fishing</a> 和 <a href="https://github.com/alexbarker234/boat-and-bobber">Boat and Bobber</a>。</p></details><h2 id="gta">02　GTA 地图里能互动的 20 样东西</h2>
+<p>下列参考来自 GTA V 和 GTA Online，最后一列是校园改编想法，未作为这批新增物品计算。资料见 <a href="https://gtaside.com/games/gta5/map/interactive/">GTAside 收集地图</a>、<a href="https://gtalens.com/map">GTALens 活动地图</a>。</p>
+<table><thead><tr><th>编号</th><th>原作物件</th><th>如何互动</th><th>校园版可以放在哪</th></tr></thead><tbody id="examples"></tbody></table>
+<h2 id="map">03　地图上该留什么</h2>
+<p>按<a href="https://gtawizard.com/gta-6-map-icons/">第三方 GTA VI 图标指南</a>的分类，大地图能查任务、住所、车库、商家、活动、探索点和车辆服务，导航会标目的地。玩家自己的车辆也可能有图标。这份资料不能当作官方完整图例。</p>
+<p>校园版只保留可去的场所、活动、导航、现场事件和追捕信息。普通车、路人、柜子、散落物不用常驻图标。手机手动定位爱车仍可用。</p>
+<p>物件交互参考了 <a href="https://github.com/daddyglock/prp-dumpster">prp-dumpster 的垃圾桶搜索</a> 和 <a href="https://github.com/overextended/ox_inventory/blob/main/data/shops.lua">ox_inventory 的商店配置</a>。本地用游戏自己的场景、背包和动作系统实现。</p>
+<script>
+const goods=[["旧报栏", "已接入", "揭海报，拼出三段信，找回底片。"], ["野果灌木", "已接入", "尝一颗问号野果，以校园猫的视角活动 30 秒。"], ["金色扑克牌", "已接入", "田径场中圈附近集齐十三张，永久提高回收价 20%。"], ["废料桶", "已接入", "清除南河六个漂浮桶，解锁成就和 ¥600。"], ["施工斜板", "已接入", "在环场路加速飞越，落地后可以继续漂移。"], ["垂钓木台", "已接入", "南岸抛竿，等浮漂下沉，控制张力拉上渔获。"], ["沉船铭牌", "已接入", "从河底钓起，解锁隐藏成就，可回收。"], ["河底宝箱", "已接入", "钓到后放进背包，在东门回收，价值 ¥800。"], ["垃圾桶", "已接入", "花两秒翻找，有极小概率摸出红宝石戒指。"], ["补给柜", "已接入", "翻找普通补给，每个柜子每天一次。"], ["路边长椅", "已接入", "坐下快速恢复体力，也能翻越。"], ["教室讲台", "已接入", "交齐四件文具换报酬。"], ["宿舍电视", "已接入", "查看当前校园新闻和天气。"], ["图书馆书架", "已接入", "翻阅六种校园读物，借回宿舍，服务台归还。"], ["宿舍立镜", "已接入", "轮换已经拥有的外套。"], ["消防栓", "候选", "撞开后喷出水柱，把轻物件托起来。"], ["停车场道闸", "候选", "徒步钻过，或让车辆撞断横杆。"], ["施工锥桶", "候选", "搬起来自己摆绕桩赛道，记录最快时间。"], ["售报机", "候选", "翻当天报纸，按版面照片寻找拍摄地点。"], ["天台望远镜", "候选", "投币后放大远景，寻找藏在屋顶的标志。"], ["河岸救生圈", "候选", "取下抛入河里，让它顺流漂到下游再捡回来。"], ["井盖", "候选", "掀开后放下摄像头，观察地下通道。"], ["路灯电箱", "候选", "切换一小段路的照明，查看夜光指引。"], ["快递推车", "候选", "装上杂物滑下坡，看看能保住多少件。"], ["自动照相亭", "候选", "连拍四张，保存一条带日期的校园照片。"], ["校园广播台", "已接入", "田径场东南侧按 E 选择节目，F 开播。寻猫广播会引来附近的猫。"], ["操场洒水器", "候选", "转动阀门，在干草地上喷出一条湿滑路线。"], ["失物招领架", "候选", "按物品刻字找主人，对话后获得线索。"], ["空调外机", "候选", "攀上去够到原本碰不到的二楼窗台。"], ["树洞", "候选", "把物品留在里面，次日查看有没有人交换。"]]
+const gta=[
+['信件碎片','收集拼信','旧报栏背面，拼起一封没寄出的信'],['飞船零件','寻找并回收','天台排风口旁，拼出一台收音机'],['教派手册','沿线索找册子','书架夹层，翻出前任读者的批注'],['仙人掌','食用后变身','温室里的怪果，体验一次校园猫的视角'],['金色仙人掌','满足条件后寻找','大雾天才开花的灌木'],['扑克牌','收集整套','活动室桌底，集齐换一副定制牌'],['信号干扰器','找到并破坏','楼顶坏掉的广播器，修好后收到陌生频道'],['手办','收集散落模型','机房显示器背后，补全毕业展作品'],['核废料桶','潜水打捞','河底沉箱，打捞旧实验记录'],['潜艇碎片','水下搜寻','桥墩边的航模残骸，拼好后试航'],['猴子马赛克','寻找并拍照','墙角猫咪涂鸦，拍齐后发现一条路线'],['特技坡道','起跳并落地','施工区斜板，落进指定区域'],['沉船残骸','搜寻宝箱','雨后河岸露出的旧铁盒'],['宝箱','按位置寻宝','旧礼堂舞台下面的道具箱'],['埋藏物','探测并挖掘','草地里埋着毕业班时间胶囊'],['水下藏包','潜入水下回收','码头下的防水摄影包'],['海报','找到后喷涂','社团公告墙换海报，下面压着旧招募启事'],['补给藏包','小范围搜索','球场器材室的备用运动包'],['藏货屋','进入并搜查保险柜','旧仓库按便签上的线索开柜'],['流动武器车','找到后交易','流动旧书摊，夜里换地点和库存']
+]
+function rows(a,f){return a.map((r,i)=>!f||r[1]===f?'<tr><td>'+String(i+1).padStart(2,'0')+'</td>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>':'').join('')}
+document.querySelector('#examples').innerHTML=rows(gta)
+for(const k of ['全部',...new Set(goods.map(v=>v[1]))]){
+ const b=document.createElement('button');b.textContent=k;document.querySelector('#tabs').append(b)
+ b.onclick=()=>{document.querySelectorAll('button').forEach(v=>v.setAttribute('aria-pressed',v===b));document.querySelector('#mine').innerHTML=rows(goods,k==='全部'?'':k)}
+ if(k==='全部')b.click()
+}
+</script></html>

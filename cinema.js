@@ -7,7 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {Vector2} from 'three'
 export function cinema(renderer,scene,camera){
- let composer,ao,bloom,width,height
+ let composer,ao,bloom,width,height,ratio
  const size=new Vector2()
  function dispose(){
   if(!composer)return
@@ -33,6 +33,7 @@ export function cinema(renderer,scene,camera){
    composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new FXAAPass())
    width=height=0
   }
+  if(ratio!==renderer.getPixelRatio()){ratio=renderer.getPixelRatio();composer.setPixelRatio(ratio)}
   if(width!==size.x||height!==size.y){
    width=size.x;height=size.y;composer.setSize(width,height)
   }

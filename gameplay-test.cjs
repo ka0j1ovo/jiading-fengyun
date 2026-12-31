@@ -53,7 +53,7 @@ window.checkGame=async()=>{
  check(!film,'downed arrest')
  frames.push('cracks, repair, particles, downed arrest OK')
  reset()
- let open=doors.find(o=>!blocked(o.p.x,o.p.z,1.6))
+ let open=doors.find(o=>!blocked(o.p.x,o.p.z,.29))
  if(open)player.copy(open.p)
  else for(let x=120;x<140;x++)if(!blocked(x,34,1.6)){player.set(x,0,34);break}
  let startX=player.x,peak=0
@@ -94,7 +94,7 @@ window.checkGame=async()=>{
  outing.action('pin',player);check(outing.action('spot0',player).distanceTo(player)<.01,'pin')
  check(lockers.length>0,'lockers')
  const len=life.bag.length;player.copy(lockers[0]);outing.pickup(player,time,take);outing.pickup(player,time,take);check(life.bag.length===len+1,'parcel')
- outing.advance(player,null,9);check(outing.stats().foot>=9,'foot travel');showPhone();check(!$('phone').querySelector('[data-do=tour]')&&$('phone').querySelector('[data-do=parcel]'),'phone controls')
+ outing.advance(player,null,9);check(outing.stats().foot>=9,'foot travel');showPhone();check(!$('phone').querySelector('[data-do=tour]')&&$('phone').querySelector('[data-do=app-route]'),'phone controls')
  frames.push('10 roam features OK, lockers '+lockers.length)
  reset();active=begun=true
  for(let o of folks)o.p.root.visible=false
@@ -121,7 +121,7 @@ try{
  await p.setContent(fs.readFileSync('shell.html','utf8').replace('/*bundle*/',()=>js.replace(/<\/script/ig,'<\\/script')))
  console.log(await p.evaluate(()=>window.checkGame()))
  await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href)
- await p.click('#start');await p.keyboard.press('c');await p.keyboard.press('c');await p.keyboard.press('p');await p.click('[data-do=coat]');await p.click('[data-do=weather]');await p.click('[data-do=save]')
+ await p.click('#start');await p.keyboard.press('c');await p.keyboard.press('c');await p.keyboard.press('p');await p.click('[data-do=app-profile]');await p.click('[data-do=coat]');await p.click('[data-do=back]');await p.click('[data-do=app-day]');await p.click('[data-do=weather]');await p.click('[data-do=back]');await p.click('[data-do=save]')
  await p.screenshot({path:'预览/手机.jpg'})
  let slot=await p.evaluate(()=>JSON.parse(localStorage['jiading.slot']))
  assert.equal(slot.style,1);assert.equal(slot.cash,90)
@@ -135,3 +135,5 @@ try{
  console.log('save and rooms OK')
 }finally{await b.close()}
 })()
+
+

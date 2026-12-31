@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>嘉定风云 · HUD 设计对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px "Segoe UI","Microsoft YaHei UI",sans-serif;background:#eff2f4;color:#172635}main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;height:100dvh;padding:14px 0}header,footer,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header,footer{justify-content:space-between;padding:0 2vw}button,a{color:inherit;font:inherit;cursor:pointer}button{border:none;border-radius:7px;background:#dee5e9;padding:9px 14px}button[aria-pressed=true]{background:#123d46;color:#fff}button:hover{outline:1px solid #568b96}section{position:relative;overflow:hidden}iframe{border:0;position:absolute;width:1600px;height:900px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s));pointer-events:none}footer{font-size:14px}footer small{color:#405364}b{letter-spacing:1px}a{color:#196058}section:fullscreen{background:#171d24}@media(max-width:1100px){button{padding:6px;font-size:12px}footer,header{font-size:12px}header b{display:none}main{gap:4px;padding:6px 0}}
+</style><main><header><b>嘉定风云　/　HUD 试映</b><nav id="styles"></nav><nav id="layout"></nav><nav id="states"></nav></header><section><iframe title="界面预览" tabindex="-1"></iframe></section><footer><div><span id="text"></span>　<a target="_blank" rel="noopener">参考资料 ↗</a></div><nav><small>1–4 换风格　L 换布局　空格换场景</small><button id="full">全屏</button></nav></footer></main>
+<script>
+const box=document.querySelector('section'),frame=document.querySelector('iframe'),$=id=>document.getElementById(id)
+const groups=[['01　OpenCity','02　BILIBILI THEFT AUTO','03　Run','04　GTA VI 概念'],['原布局','参考布局'],['漫游','交谈','追捕']]
+const choice=[0,1,1],notes=['切角蓝玻璃、等宽数字和斜切生命条。','圆形雷达、薄荷绿状态条和分色对白。','紧凑矩形雷达、地名栏和暖红色生命条。','参考公开画面做的原创概念，采用晚霞粉与海水绿。']
+const links=['https://github.com/Faizankhan17623/OpenCity/blob/main/index.html','https://github.com/Work-Fisher/BILIBILI-THEFT-AUTO/blob/main/web/css/hud.css','https://github.com/ghostgorge/run/blob/master/src/ui/style.css','https://www.rockstargames.com/VI/media/screenshots']
+let d
+function adapt(){
+ const [i,l,m]=choice,ref=l===1,f=m===2,h=id=>d.getElementById(id)
+ const hud=h('hud')
+ hud.className=['oc','bta','run','vi'][i]+(ref?' ref':'')+(f?' fight':'')
+ h('hpNum').textContent=f?42:100
+ for(const bar of h('hpTrack').children)bar.style.transform='scaleX('+(f?.42:1)+')'
+ h('time').textContent=ref&&i===2?'16:22':'JIADING  /  16:22'
+ h('account').hidden=!(ref&&i===0)
+ h('account').style.setProperty('display',ref&&i===0?'block':'none','important')
+ h('funds').textContent=ref&&i===0?'雾':'¥ 929　雾'
+ h('equipped').textContent=f?'步枪　06 / 24':'徒手'
+ h('wanted').hidden=!f
+ h('tip').innerHTML=m===0?'':f?'<kbd>R</kbd> 换弹':'<kbd>E</kbd> 继续交谈'
+ h('reLine').hidden=m!==1
+ h('reLine').innerHTML='<span>小陆：</span>等雾散了，一起去操场走走？'
+ document.querySelectorAll('nav[id]').forEach((a,j)=>Array.from(a.children).forEach((el,k)=>el.setAttribute('aria-pressed',choice[j]===k)))
+ $('text').textContent=notes[i]+(l?'':'　保留现有 HUD 位置。')
+ document.querySelector('a').href=links[i]
+}
+function set(i,l,m){choice.splice(0,3,i,l,m);adapt()}
+groups.forEach((list,j)=>list.forEach((name,k)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choice[j]=k;adapt()};$(['styles','layout','states'][j]).append(b)}))
+frame.onload=()=>{d=frame.contentDocument;d.getElementById('zone').insertAdjacentHTML('afterbegin','<div id="account" class="account">¥ 929</div>');adapt();window.ready=true}
+frame.srcdoc=__PAGE__
+new ResizeObserver(()=>frame.style.setProperty('--s',Math.min(box.clientWidth/1600,box.clientHeight/900))).observe(box)
+$('full').onclick=()=>box.requestFullscreen()
+window.onkeydown=e=>{if(/^[1-4]$/.test(e.key))choice[0]=+e.key-1;else if(e.code==='KeyL')choice[1]=1-choice[1];else if(e.code==='Space')choice[2]=(choice[2]+1)%3;else return;e.preventDefault();adapt()}
+</script></html>

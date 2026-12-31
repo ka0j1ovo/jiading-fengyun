@@ -23,7 +23,7 @@ export function daylight(){
  vec2 uv=d.xz/(y+.105)*1.8+vec2(.009*clock,0.);
  float n=noise(uv)*.56+noise(uv*2.1)*.27+noise(uv*4.6)*.12+noise(uv*10.)*.05;
  float cl=smoothstep(.47,.74,n+cloud*.17)*smoothstep(0.,.16,y);
- col=mix(col,mix(vec3(.19,.23,.34),vec3(.99,.96,.92),day),cl*.78);
+ col=mix(col,mix(vec3(.19,.23,.34),vec3(.99,.96,.92),day)*(1.-cloud*.52),cl*.78);
  col+=vec3(1.,.78,.47)*(pow(a,45.)*.41+smoothstep(.9994,.9998,a))*(1.-cloud);
  col+=vec3(.82,.89,1.)*(1.-day)*smoothstep(.9995,.9998,dot(d,-sunDir));
  col+=step(.997,hash(floor(d.xy*470.)))*smoothstep(.08,.28,y)*pow(1.-day,4.)*.59;
@@ -48,23 +48,33 @@ export function daylight(){
  const lamp=new T.PointLight(0xffd699,0,14,1.75);s.add(lamp)
  const entries=lamps.map(([x,y,z])=>({pos:new T.Vector3(x,y-.22,z),d:0}))
  const noon=new T.Color(0xfff2d6),gold=new T.Color(0xff8e52),blue=new T.Color(0x789ad5)
- return (p,time,weather)=>{
+ let prev,cloud=0,mist=0
+ return (p,time,weather,power=1)=>{
+  const dt=prev===undefined||time<prev||time-prev>2?100:time-prev
+  prev=time
+  const approach=(x,y,t)=>x+(y-x)*(1-Math.exp(-dt/t))
+  cloud=approach(cloud,[0,.98,.58][weather],3.6)
+  mist=approach(mist,weather===2?1:0,5)
+  surface.wind.value=approach(surface.wind.value,weather===1?cloud:cloud*.27,1.55)
+  surface.drops=approach(surface.drops,weather===1?T.MathUtils.smoothstep(cloud,.62,.9):0,1.65)
+  surface.rain.value=approach(surface.rain.value,surface.drops,surface.drops>surface.rain.value?5:19)
+
   const phase=(8+time/40)*Math.PI/12,alt=-Math.cos(phase)
-  const day=T.MathUtils.smoothstep(alt,-.18,.32),dusk=Math.max(0,1-Math.abs(alt-.035)*4.2)*(weather?.25:1)
+  const day=T.MathUtils.smoothstep(alt,-.18,.32),dusk=Math.max(0,1-Math.abs(alt-.035)*4.2)*(1-cloud*.75)
   const u=uniforms
   u.sunDir.value.set(-Math.sin(phase),alt,.29).normalize()
-  u.day.value=day;u.dusk.value=dusk;u.cloud.value=weather===1?.92:weather===2?.67:0;u.clock.value=time
+  u.day.value=day;u.dusk.value=dusk;u.cloud.value=cloud;u.clock.value=time
   sun.target.position.copy(p)
   sun.position.copy(u.sunDir.value).multiplyScalar(185).add(p)
   sun.position.y=p.y+Math.max(26,Math.abs(alt)*165)
   sun.color.copy(blue).lerp(noon,day).lerp(gold,dusk)
-  sun.intensity=.22+day*(weather?.62:2.04)
+  sun.intensity=.22+day*(2.04-cloud*1.45)
   ambient.intensity=.37+1.34*day
-  s.fog.color.set(0x26334f).lerp(new T.Color(weather?0x9fabba:0xdce8ec),day).lerp(gold,dusk*.44)
+  s.fog.color.set(0x26334f).lerp(new T.Color(0xdce8ec).lerp(new T.Color(0x9fabba),cloud),day).lerp(gold,dusk*.44)
   surface.skyTime.value=time
-  s.fog.density=.00255+(1-day)*.00115+(weather===2?.0068:weather===1?.0023:0)
-  surface.night.value=1-day;surface.rain.value=weather===1?1:0
-  const evening=1-T.MathUtils.smoothstep(day,.3,.85)
+  s.fog.density=.00255+(1-day)*.00115+(mist*.0068+surface.drops*.0023)
+  surface.night.value=1-day
+  const evening=power*(1-T.MathUtils.smoothstep(day,.3,.85) )
   pools.visible=evening>0;pools.material.opacity=.42*evening
   if(evening){
    for(let entry of entries)entry.d=p.distanceToSquared(entry.pos)

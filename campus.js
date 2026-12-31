@@ -52,7 +52,8 @@ geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
 geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.computeVertexNormals()
 const walls=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.78,side:T.DoubleSide,vertexColors:true}))
 walls.castShadow=walls.receiveShadow=true;s.add(walls)
-const decorations=detail.boxes.concat(detail.furniture,landmarkParts,facadeParts(data.buildings)),trim=batch(box,mat,decorations.length)
+// Omit the two tiers of the twelve east sideline stands.
+const decorations=detail.boxes.filter(([x,,z,,,d])=>!((x===121.95||x===122.78)&&z>=-113&&z<=-14&&d===6.1)).concat(detail.furniture,landmarkParts,facadeParts(data.buildings)),trim=batch(box,mat,decorations.length)
 decorations.forEach(([x,y,z,w,h,d,col,a],i)=>{dummy.rotation.set(0,-a,0);put(trim,i,x,y,z,w,h,d,col)})
 for(let {text,p:[x,z],y,w,h,angle,opt} of detail.labels){
  let ctx=canvas(512);ctx.canvas.height=128;ctx.fillStyle=opt.bg||'#583e2d';ctx.fillRect(0,0,512,128)
@@ -63,7 +64,7 @@ for(let {text,p:[x,z],y,w,h,angle,opt} of detail.labels){
 export {T,s,c,r,ambient,sun,sky,V,clamp,pi,data,trees,walls,$,canvas,tex,path}
 
 
-export const surface={rain:{value:0},night:{value:0},skyTime:{value:0}}
+export const surface={wind:{value:0},drops:0,rain:{value:0},night:{value:0},skyTime:{value:0}}
 export const grassTufts=meadow(s,ground.material.map,surface.skyTime,surface)
 wind(crown,surface.skyTime,surface);wind(leaves,surface.skyTime,surface)
 function finish(material,floor){
@@ -130,6 +131,26 @@ function finish(material,floor){
     diffuseColor.rgb*=1.-.16*streak*(1.-windowPane)*(1.-smoothstep(.1,2.9,p.y));
     float lit=step(.58,grit(floor(p/vec2(3.7,3.5))));
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.65,.92,.31),vec3(2.6,1.86,.87),roomID)*(1.-blinds*.24),windowPane*night*lit);
+    if(windowPane>.5 && closeUp>.0){
+     // Project a sight line through the opening onto room and furniture planes.
+     vec2 pane=fract(p*vec2(.37,.41));
+     vec2 slope=vec2(abs(siteN.x)>.6?view.z:view.x,view.y)/max(.24,abs(dot(view,normalize(siteN))));
+     vec2 wall=pane+slope*.72,desk=pane+slope*.29;
+     float sideWall=step(.5,abs(wall.x-.5)),floorHit=step(wall.y,0.);
+     vec3 inside=mix(vec3(.12,.175,.21),vec3(.30,.255,.19),roomID);
+     inside*=1.-sideWall*.42-floorHit*.27;
+     if(wall.y>1.)inside*=1.32;
+     if(abs(wall.y-.86)<.027&&abs(wall.x-.5)<.26)inside=vec3(2.,1.78,1.2);
+     if(abs(wall.x-.22)<.105&&wall.y<.7&&wall.y>0.)inside*=.42+.32*step(.86,fract(wall.y*7.));
+     if(abs(desk.x-.5)<.36&&abs(desk.y-.31)<.027)inside*=.15;
+     if(abs(desk.x-.54)<.113&&abs(desk.y-.43)<.085)inside=mix(vec3(.012),vec3(.18,.48,.66),step(.38,roomID));
+     if(roomID>.62){
+      vec2 figure=pane+slope*.42-vec2(.5+.31*sin(skyTime*.45+roomID*57.),.52);
+      if(length(figure)<.064||(abs(figure.x)<.095&&figure.y<-.056&&figure.y>-.44))inside*=.065;
+     }
+     inside*=mix(vec3(.74,.86,1.),mix(vec3(.065),vec3(3.6,2.6,1.6),lit),night);
+     diffuseColor.rgb=mix(diffuseColor.rgb,inside,closeUp*(1.-fresnel)*(.59+.31*night));
+    }
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.065,.092,.114),trim*windowPane);
     diffuseColor.rgb*=.8+.2*smoothstep(0.,1.6,p.y);`}
   `)

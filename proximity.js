@@ -1,11 +1,13 @@
 // Keep the obstacle radii and collision model identical to the world renderer.
 export function obstacleGrid(){
  const cells=new Map(),key=(x,z)=>x*10000+z
+ const entries=new WeakMap()
  function add(points,radius){
-  for(let [x,z] of points){
+  for(const point of points){
+   const [x,z]=point
    const id=key(Math.floor(x/8),Math.floor(z/8))
    if(!cells.has(id))cells.set(id,[])
-   cells.get(id).push({x,z,radius})
+   const item={x,z,radius,id};cells.get(id).push(item);entries.set(point,item)
   }
  }
  function test(x,z,pad,vehicle=false){
@@ -18,7 +20,16 @@ export function obstacleGrid(){
   }
   return false
  }
- return {add,test,remove(x,z){for(const p of cells.get(key(Math.floor(x/8),Math.floor(z/8)))||[])if(p.x===x&&p.z===z)p.removed=true},restore(){for(const list of cells.values())for(const p of list)p.removed=false}}
+ function relocate(point,x,z,removed){
+  const item=entries.get(point),id=key(Math.floor(x/8),Math.floor(z/8))
+  if(id!==item.id){
+   const old=cells.get(item.id);old.splice(old.indexOf(item),1)
+   if(!cells.has(id))cells.set(id,[])
+   cells.get(id).push(item);item.id=id
+  }
+  item.x=point[0]=x;item.z=point[1]=z;item.removed=removed
+ }
+ return {add,test,relocate,remove(x,z){for(const p of cells.get(key(Math.floor(x/8),Math.floor(z/8)))||[])if(p.x===x&&p.z===z)p.removed=true},restore(){for(const list of cells.values())for(const p of list)p.removed=false}}
 }
 // Wall triangles keep their horizontal footprint during destruction.
 // Read live vertex heights on each cast so debris never leaves an invisible wall.

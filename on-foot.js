@@ -4,6 +4,7 @@ import {Vector3} from 'three'
 export function crossing(p,heading,benches,blocked,traffic){
  const dx=Math.sin(heading),dz=-Math.cos(heading)
  for(const seat of benches){
+  if(seat.moving)continue
   const x=p.x-seat.x,z=p.z-seat.z
   if(x*x+z*z>3.25)continue
   const offset=x*seat.tx+z*seat.tz,side=z*seat.tx-x*seat.tz

@@ -129,7 +129,14 @@ export function person(jacket,pants,player=false){
 export function car(x,z,yaw,paint,name,traffic=false){
  let root=group(s,x,0,z),body=group(root),wheels=[]
  root.rotation.y=-yaw
- const add=(...args)=>block(body,...args)
+ const add=(...args)=>{
+  const m=block(body,...args)
+  if(args[6]===paint||args[6]===glass){
+   m.material.metalness=args[6]===glass?.54:.38
+   m.material.roughness=args[6]===glass?.13:.29
+  }
+  return m
+ }
  add(0,.54,0,1.84,.51,4.13,paint,.16)
  add(0,.83,-.08,1.86,.32,3.99,paint,.15)
  add(0,1.14,.17,1.62,.60,2.27,glass,.23)

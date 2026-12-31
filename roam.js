@@ -51,8 +51,8 @@ export function roam(life,doors,lockers,blocked,notify){
  }
  function panel(button){
   const t=stats()
-  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>快递柜每日可领一次补给。</p><div class="actions">'+
-   button('parcel','最近快递柜')+button('parked','上次离车处')+button('pin','收藏当前位置')+
+  return '<details class="journal"><summary>漫游手册 · 步行 '+(t.foot/1000).toFixed(2)+' km · 乘车 '+(t.wheel/1000).toFixed(2)+' km</summary><p>在路边找到补给柜或垃圾桶，按 E 搜索两秒。</p><div class="actions">'+
+   button('parked','上次离车处')+button('pin','收藏当前位置')+
    t.spots.map((q,i)=>button('spot'+i,'★ '+(i+1)+'　'+Math.round(q[0])+', '+Math.round(q[2]))+button('drop'+i,'删除 '+(i+1))).join('')+
    '</div></details>'
  }

@@ -16,7 +16,7 @@ export function playerArms(parent){
   part(d*.011,-.012,.063,.059,.055,.032,cuff)
   return {d,arm,fore,fist}
  })
- return function update(show,n,blend,hand,stage,step,stride,time,focus,color,load){
+ return function update(show,n,blend,hand,stage,step,stride,time,focus,color,load,gesture){
   sleeve.color.set(color)
   for(const {d,arm,fore,fist} of list){
    arm.visible=show&&!(n===1&&d<0)
@@ -33,6 +33,7 @@ export function playerArms(parent){
     p.set((right?.214:.143)-.111*focus+sway,-.24+.06*focus-.074*load+Math.sin(step*2)*stride*.008,right?-.46:-.718+load*.21)
     fist.rotation.z=right?.32:-.84
    }
+   if(d>0&&gesture)p.set(...gesture)
    const from=new Vector3(d*.24,-.285,-.108)
    fore.position.lerpVectors(from,p,.5)
    fore.scale.y=from.distanceTo(p)

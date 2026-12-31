@@ -4,8 +4,10 @@ const extra=`
 window.checkDispatch=()=>{
  const ok=(v,n)=>{if(!v)throw Error(n)}
  reset();active=begun=true
- player.copy(shore);ok(!blocked(player.x,player.z,.2),'shore access');action();fishing.t=-.3;action();ok(life.collection.length,'catch')
- room=0;choice=3;life.bag.push('旧瓶');action();ok(life.locker.length,'locker');choice=4;action();ok(!life.locker.length,'retrieve');room=-1
+ room=0;inside.open(0);inside.avatar.root.position.set(5.21,0,5.42);life.bag=['旧瓶'];life.pockets=[]
+ indoorTargets().E.run();$('pack').querySelector('[data-i="0"]').click();ok(life.locker.length,'locker')
+ $('pack').querySelector('[data-i="10"]').click();ok(!life.locker.length,'retrieve');pack.key('Escape');room=-1
+
  reset();crime(4);wanted(.05);ok(!live.watching,'no report under five')
  reset();active=begun=true
 

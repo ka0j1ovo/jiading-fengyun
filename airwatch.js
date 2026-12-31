@@ -1,6 +1,6 @@
 import {T,s,V} from './campus.js'
 import {group,block} from './actors.js'
-export function airWatch(){
+export function airWatch(flight){
  const root=group(s),rotor=group(root,0,1.35,0),tail=group(root,.22,.72,5)
  const ink=0x17273c,white=0xdce7ec
  block(root,0,0,0,2.14,1.8,4.4,white,.78)
@@ -25,7 +25,7 @@ export function airWatch(){
  let patrol=0,sample=0,seen=false,orbit=0
  function update(dt,on,p,walls){
   if(!on){root.visible=ring.visible=false;return false}
-  if(!root.visible){root.visible=true;last.copy(p);root.position.set(p.x+37,31,p.z-33);patrol=sample=orbit=0;seen=false}
+  if(!root.visible){spot.visible=true;root.visible=true;last.copy(p);root.position.set(p.x+37,31,p.z-33);root.position.y=Math.max(31,flight.floor(root.position,root.position));patrol=sample=orbit=0;seen=false}
   rotor.rotation.y+=dt*31;tail.rotation.x+=dt*45;orbit+=dt*.48
   patrol=(patrol+dt)%24
   const turning=patrol>15
@@ -38,12 +38,12 @@ export function airWatch(){
    sample=.18
   }
   const goal=new V(last.x+Math.cos(orbit)*(turning?34:17),27+Math.sin(orbit)*2,last.z+Math.sin(orbit)*(turning?34:17))
-  root.position.add(goal.sub(root.position).clampLength(0,dt*14))
+  flight.move(root.position,goal,dt,14)
   root.rotation.y=Math.atan2(root.position.x-last.x,root.position.z-last.z)
   spot.target.position.copy(last)
   if(!seen)spot.target.position.x+=Math.sin(orbit*4)*9
   ring.position.copy(spot.target.position);ring.position.y=.08;ring.visible=seen
   return seen
  }
- return {root,update}
+ return {root,update,disable(){spot.visible=ring.visible=false;seen=false}}
 }
