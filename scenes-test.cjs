@@ -36,9 +36,9 @@ window.recheck=async()=>{
   frameScene(2.5);move(98,11);frameScene(.02);touch();frameScene(4);done(8)
   scenes.fed();id(10);frameScene(13);done(10)
   move(-151,-97);frameScene(.02);id(17);frameScene(20);done(17)
-  life.field.cards=1;move(82,-38);frameScene(.02);id(19);frameScene(6);touch();frameScene(1.4);done(19)
+  life.field.cards=1;move(82,-38);frameScene(.02);id(19);frameScene(10);done(19)
   life.bag=['破雨伞'];move(0,272.4);frameScene(.1);id(20);frameScene(13);touch();frameScene(2.5);done(20)
-  life.bag=['废书'];move(219,113);frameScene(.1);id(21);frameScene(6);touch();frameScene(4.1);done(21)
+  life.bag=['废书'];move(depot.x,depot.z);frameScene(.1);id(21);frameScene(6);touch();frameScene(4.1);done(21)
   scenes.photo();id(22);frameScene(11);done(22)
   life.lapChat=76;move(129,24);frameScene(.1);id(24);frameScene(14);done(24)
   check(writeSave(),'save');return life.vignettes
@@ -52,7 +52,7 @@ window.recheck=async()=>{
  try{
  const p=await b.newPage({viewport:{width:1600,height:900}}),errors=[]
  p.on('pageerror',e=>{console.log(e.message);errors.push(e)})
- const js=require('esbuild').buildSync({stdin:{contents:fs.readFileSync('main.js','utf8').replaceAll('requestAnimationFrame(frame)','void 0')+extra,resolveDir:process.cwd()},bundle:true,minify:true,write:false}).outputFiles[0].text
+ const js=require('esbuild').buildSync({stdin:{contents:fs.readFileSync('main.js','utf8').replace('const scenes=littleScenes({','const scenes=littleScenes({roll:()=>0,cooldown:0,').replaceAll('requestAnimationFrame(frame)','void 0')+extra,resolveDir:process.cwd()},bundle:true,minify:true,write:false}).outputFiles[0].text
  const url=require('url').pathToFileURL(require('path').resolve('index.html')).href
  await p.route(url,route=>route.fulfill({contentType:'text/html',body:fs.readFileSync('shell.html','utf8').replace('/*bundle*/',()=>js.replace(/<\/script/ig,'<\\/script'))}))
  await p.goto(url);p.setDefaultTimeout(7000)

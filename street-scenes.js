@@ -46,7 +46,7 @@ export function littleScenes(api){
  const people=[0xbd6a31,0x258683,0x795291,0x3e74b2,0x996753,0xd3a846,0x325e57,0x9a495d,0x42536b].map((j,i)=>person(j,0x273448))
  const cleaner=person(0xeb721b,0x223645);cleaner.gear(1)
  for(const y of [1.03,1.29])block(cleaner.root.children[0],0,y,-.148,.45,.041,.015,0xf1ea75)
- const all=[...people,cleaner]
+ const all=people
  const paper=sheet(.48,.32,g=>{
   g.fillStyle='#fff7df';g.fillRect(0,0,512,320);g.strokeStyle='#465563';g.lineWidth=5
   for(const x of [90,212]){
@@ -77,14 +77,14 @@ export function littleScenes(api){
  let q=null,now=0,restores=[],touch=null,next=0
  const seen=()=>life.vignettes??={}
  function stop(done=false){
-  if(q&&done){seen()[q.id]=true;api.save()}
+  if(q&&done){seen()[q.id]=true;api.save();quietUntil=now+(api.cooldown??55);if(q.id===7)after=now}
   if(q?.driver)q.driver.pause=0
-  if(q?.id===19)api.reserve(-1)
+
   if(q)next=now+1
   hide();q=null;touch=null
  }
  function start(id,p,extra={}){
-  if(q||seen()[id]||!api.free())return false
+  if(q||seen()[id]||!api.free()||!chance(id,p))return false
   q={id,p:p.clone(),t:0,phase:0,caption:'',last:'',...extra}
   return true
  }
@@ -117,16 +117,85 @@ export function littleScenes(api){
   return p.clone().add(vec(r,0))
  }
  const wind=vec(110,24),queue=vec(-151,-99),pack=vec(82,-39)
+ // These two residents live outside the pooled scene cast, including during other events.
+ const student=person(0xbd6a31,0x273448),garden=vec(99,20)
+ student.root.name='寻钞男生';cleaner.root.name='花坛保洁'
+ const pair=[student,cleaner].map((p,i)=>({p,id:790+i,name:p.root.name,resident:true,emotion:'平静',until:0,down:0,angry:0}))
+ const busy=o=>o.down||o.dead||o.stun>0||o.angry>0||o.emotion==='害怕'&&o.until>(api.clock?.()??now)
+ const broom=group(s)
+ block(broom,0,.69,0,.032,1.35,.032,0xad7340)
+ block(broom,0,.105,0,.42,.08,.088,0x357886)
+ for(let j=-8;j<=8;j++)block(broom,j*.024,.045,0,.021,.092,.066,0xdaba78)
+ cleaner.work(0,false)
+ let after=null,search=0
+ function resident(a,p,target,walk,dt){
+  const root=a.root
+  const o=pair.find(v=>v.p===a)
+  if(busy(o)){o.returning=true;return}
+  if(o.returning){
+   const gap=p.clone().sub(root.position)
+   if(gap.length()>.2){target=p;p=root.position.clone().addScaledVector(gap.normalize(),dt*1.6);walk=.8}
+   else o.returning=false
+  }
+  root.visible=true;root.position.copy(p)
+  const angle=Math.atan2(p.x-target.x,p.z-target.z),delta=angle-root.rotation.y
+  root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-7*dt))
+  a.pose(now*9,walk)
+  for(const i of [0,2]){
+   const {upper,lower}=a.chains[i]
+   upper.rotation.set(upper.rotation.x,0,0);lower.rotation.set(lower.rotation.x,0,0)
+  }
+ }
+ function residents(dt){
+  if(q?.id===7&&pair.some(busy))stop()
+  const done=seen()[7],live=q?.id===7
+  if(!done)after=null
+  else if(after===null)after=now-14
+  const t=done?now-after:0,meet=plusGarden(1.04,.42)
+  const approach=ease(t,0,6.6),away=Math.max(0,t-9)
+  search+=((live||done?0:1.24*Math.sin(now*.59))-search)*(1-Math.exp(-dt*(live?2:4)))
+  const p=wind.clone().lerp(meet,approach)
+  p.x+=search
+  // Keep walking a circuit on the infield after collecting the notes.
+  const a=away*.135
+  p.x+=8*Math.sin(a);p.z+=7*(Math.cos(a)-1)
+  const g=plusGarden(0,-2*(1-Math.cos(away*.39)))
+  const looking=live&&q.phase||done&&t<9
+  const target=away?vec(p.x+Math.cos(a),p.z-Math.sin(a)):looking?g:live?player:vec(p.x+Math.cos(now*.59)*2,23.5)
+  resident(student,p,target,away?.64:t>0&&t<6.6?1:live?0:.42*Math.abs(Math.cos(now*.59)),dt)
+  resident(cleaner,g,looking?(done?p:player):plusGarden(-1,1),away?.22:0,dt)
+  if(busy(pair[1])){broom.visible=false;return}
+  const sweep=looking?0:Math.sin(now*3)
+  put(broom,at(cleaner.root,-.31+.22*sweep,.01,-.49),0,cleaner.root.rotation.y,.22*sweep)
+  hold(cleaner,at(broom,0,1,0),0)
+  if(!looking)hold(cleaner,at(broom,0,1.23,0))
+  if(done&&t<8.6){
+   const f=ease(t,6.4,7.45),down=ease(t,7.5,8.6)
+   const give=at(cleaner.root,.15,1.81-.62*ease(t,5,6.6),-.39)
+   const take=at(student.root,.12,1.17,-.39).lerp(at(student.root,.21,.91,-.04),down)
+   const point=give.lerp(take,f)
+   hold(cleaner,point)
+   if(t>5.7)hold(student,point)
+   put(hundred,point,0,cleaner.root.rotation.y)
+   put(ten,plusGarden(-.34,1.99).setY(.09).lerp(point.clone().add(vec(0,0,.04)),ease(t,5,6.2)),1.57*(1-ease(t,5,6)),0)
+  }else if(done){hundred.visible=ten.visible=false}
+ }
+ function plusGarden(x,z){return garden.clone().add(vec(x,z))}
+
+ const attempts=new Map()
+ let quietUntil=0
+ function chance(id,p){
+  const last=attempts.get(id)
+  if(last||now<quietUntil)return false
+  attempts.set(id,{p:p.clone(),at:now,seat:api.seat()})
+  return (api.roll||Math.random)()<({4:.22,7:.4,8:.38,10:.25,17:.32,19:.45,20:.65,21:.33,22:.22,24:.4}[id]??.3)
+ }
  function trigger(){
   if(api.seat()?.progress===1&&start(4,api.seat().center,{seat:api.seat()}))return
   if(api.seat()||api.vehicle())return
-  if(nearby(wind,5)&&start(7,wind))return
+  if(!pair.some(o=>busy(o)||o.returning)&&nearby(wind,4)&&start(7,wind))return
   if(nearby(queue,10)&&start(17,queue))return
-  const mask=life.field?.cards||0
-  if(mask&&mask!==8191&&nearby(pack,10)){
-   const index=[6,0,1,2,3,4,5,7,8,9,10,11,12].find(i=>!(mask&1<<i))
-   if(start(19,pack,{index})){api.reserve(index);return}
-  }
+  if(life.field?.cards&&life.field.cards!==8191&&nearby(pack,4)&&start(19,pack))return
   if(nearby(api.depot,5)&&life.bag.includes('废书')&&start(21,api.depot.clone().add(vec(1.5,0))))return
   if(life.bag.includes('破雨伞')&&api.pier()&&start(20,player,{base:anchor(player,2)}))return
   if(life.lapChat&&nearby(vec(130,24),16)&&start(24,vec(126,25)))return
@@ -137,6 +206,10 @@ export function littleScenes(api){
  }
  function step(dt){
   now+=dt;touch=null
+  for(const [id,x] of attempts){
+   if(id===4?api.seat()!==x.seat:!nearby(x.p,17)||([10,22,24].includes(id)&&now-x.at>45))attempts.delete(id)
+  }
+  residents(dt)
   if(!api.free()){if(q)stop();return}
   if(!q&&now>=next)trigger()
   if(!q)return
@@ -163,10 +236,10 @@ export function littleScenes(api){
     if(t>=8)stop(true)
    }
   }else if(id===7){
-   const a=actor(0,p),end=p.clone().add(vec(-11,-4)),b=actor(cleaner,end)
+   const a=student,end=garden,b=cleaner
    if(!phase){
     if(!nearby(p,4)){q.t=0;if(!nearby(p,6))stop();return}
-    script([[2.6,'男生：同学，看见十块钱飞过去没？',0],[4.7,'我：你手里这张不就是吗？'],[8,'男生：我丢的是一百！扔张十块的，看看风往哪吹。',0]])
+    script([[2.6,'男生：同学，看见十块钱飞过去没？',a],[4.7,'我：你手里这张不就是吗？'],[8,'男生：我丢的是一百！扔张十块的，看看风往哪吹。',a]])
     const hand=hold(a,at(a.root,.35,1.27,-.43))
     put(ten,hand,0,a.root.rotation.y);q.launch=hand.clone()
     if(t>=8)advance()
@@ -228,17 +301,9 @@ export function littleScenes(api){
   }else if(id===19){
    put(table,p)
    actor(0,p.clone().add(vec(1,0)))
-   const name=['A','2','3','4','5','6','7','8','9','10','J','Q','K'][q.index]
-   if(!nearby(p,4)){q.t=0;if(!nearby(p,6))stop();return}
-   q.met??=t
-   const u=t-q.met
-   if(!phase){
-    line(u<2.3?'大爷：你也在草里找牌啊？':u<4.6?'我：您见过方块'+name+'吗？':'大爷：那张亮的？我拿它垫桌腿了。',u<2.3||u>=4.6?people[0]:null)
-    if(u>5)prompt('抬起桌脚取牌',advance)
-   }else{
-    table.rotation.z=Math.sin(Math.min(1,t/1.3)*Math.PI)*.17
-    if(t>1.3){api.collect(q.index);stop(true)}
-   }
+   if(!nearby(p,6)){stop();return}
+   line(t<3?'大爷：你手里那张金牌，哪儿翻出来的？':t<5?'我：就在路边的柜子里。':'大爷：我在别的柜子也见过。你凑凑，说不定有一整套。',t<3||t>=5?people[0]:null)
+   if(t>9)stop(true)
   }else if(id===20){
    actor(0,q.base);actor(1,q.base.clone().add(vec(1,0)))
    script([[2.5,'阿姨：蓝把的！别丢，是我的！',0],[4.8,'大爷：什么你的，明明是我的。',1],[6.6,'我：写名字了吗？'],[9.6,'阿姨：我写的名字，他刻的电话。',0],[13,'大爷：那时候我们俩还没离婚。',1]])
@@ -327,16 +392,6 @@ export function littleScenes(api){
    closeup(at(q.v.root,2.14,1.75,-1.39),sill.clone().lerp(out,.35))
   }
   if(id===8&&phase===3)put(bud,at(hero.joints[1].wrist,0,-.05,-.035))
-  if(id===19){
-   const f=phase?ease(t,.42,1.13):0
-   const card=api.card(q.index)
-   card.visible=true;card.position.copy(at(table,.465,-.01,.28)).setY(.045+.28*f)
-   card.rotation.set(-1.55,0,0)
-   if(phase){
-    keep(hero.chest);hero.chest.rotation.x=-.75
-    card.position.lerp(hand(at(root,.21,.57,-.53)),f)
-   }
-  }
   if(id===21&&phase){
    const grip=hand(at(root,.26,1.23+.11*Math.sin(t*13)*Number(t<1.8),-.51))
    put(book,grip,-.36,root.rotation.y,.15*Math.sin(t*13))
@@ -355,5 +410,5 @@ export function littleScenes(api){
   start(22,player,{base})
  }
  function fed(){start(10,player,{base:anchor(player,2.1)})}
- return {step,draw,caption,photo,fed,finish,stop,get active(){return q},get touch(){return touch}}
+ return {pair,step,draw,caption,photo,fed,finish,stop,reset(){stop();attempts.clear();quietUntil=next=0;after=null},get active(){return q},get touch(){return touch}}
 }

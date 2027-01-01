@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf-8><style>body{background:#102835;color:white;font:24px sans-serif;text-align:center;margin:6vh auto}section{position:relative;width:800px;margin:auto;background:linear-gradient(120deg,#ff9e57,#ffd664,#29ded4);color:#102835;border-radius:28px;overflow:hidden}strong{position:absolute;inset:0;line-height:400px;font-size:72px}canvas{position:relative;display:block;touch-action:none;cursor:crosshair}</style>
+<h2></h2><section><strong></strong><canvas width=800 height=400></canvas></section><p></p>
+<script>
+/*BRUSH*/
+const scratch=window.ticket!=null,c=document.querySelector('canvas'),g=c.getContext('2d',{willReadFrequently:true}),brush=new Brush(g,0,0)
+document.querySelector('h2').textContent=scratch?'校园超市 · 每日抽奖':'涂鸦墙 · 沿白线画出校园猫'
+document.querySelector('strong').textContent=scratch?'奖学金 ¥ '+window.ticket:''
+g.fillStyle=scratch?'#98acbc':'#173847';g.fillRect(0,0,800,400)
+if(!scratch){
+ g.lineWidth=32;g.lineJoin='round';g.strokeStyle='#fff'
+ g.stroke(new Path2D('M245 180 L230 55 L340 120 Q400 102 460 120 L570 55 L555 180 Q640 350 400 350 Q160 350 245 180 Z M318 208 L324 214 M482 208 L476 214 M365 256 L400 278 L435 256'))
+}
+const src=g.getImageData(0,0,800,400).data
+let last,done=false
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=null;paint(e)}
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))paint(e)}
+function paint(e){
+ if(done)return
+ const x=e.offsetX,y=e.offsetY,r=scratch?46:20
+ g.globalCompositeOperation='destination-out'
+ const [a,b]=last||[x,y],steps=1+Math.floor(Math.hypot(x-a,y-b)/6)
+ for(let i=1;i<=steps;i++){brush.updateMousePosition(a+(x-a)*i/steps-r,b+(y-b)*i/steps-r);brush.circle(r)}
+ last=[x,y]
+}
+c.onpointerup=()=>{
+ if(done)return
+ const dst=g.getImageData(0,0,800,400).data
+ let total=0,hit=0,spill=0
+ for(let i=0;i<src.length;i+=16){const goal=scratch||src[i]>200;if(goal)total++;if(dst[i+3]<80)goal?hit++:spill++}
+ const score=Math.round(100*hit/(total+spill*.18))
+ document.querySelector('p').textContent=(scratch?'刮开':'描摹得分')+' '+score+'%'+(scratch?' · 达到 60% 领奖':' · 松开鼠标评分')
+ if(scratch&&score>=60){done=true;g.clearRect(0,0,800,400);parent.postMessage({claim:true},'*')}
+ if(!scratch)window.jdStore.setItem('trace',Math.max(+window.jdStore.getItem('trace'),score))
+}
+</script>

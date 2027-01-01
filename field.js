@@ -9,7 +9,7 @@ export function fieldWorld(api){
  const fishing=angling(api),status=document.createElement('div')
  status.id='activity';$('hud').append(status)
  const state=()=>life.field??={}
- const items=[],drums=[],posters=[],cards=[]
+ const items=[],drums=[],posters=[]
  const add=(p,label,run,visible=()=>true,r=2.2)=>items.push({p,label,run,visible,r})
  const v=(x,z,y=0)=>new V(x,y,z)
  const cat=api.cat.clone()
@@ -56,21 +56,14 @@ export function fieldWorld(api){
   },available,2.65)
   add(g.position,'取下底片',()=>{state().clue=false;state().negative=1;earn(160);api.show('照片');notify('照片上，毕业的两个人正从报栏两侧探头。　+¥160')},()=>state().clue&&!b.moving)
  })
- let reserved=-1
+
  const faces=['A','2','3','4','5','6','7','8','9','10','J','Q','K']
- faces.forEach((n,i)=>{
-  const a=i*2.4,r=1.4+Math.sqrt(i)*1.8
-  const g=group(s,80+Math.cos(a)*r,0,-39+Math.sin(a)*r)
-  const card=print(g,[n,'♦'],.39,.56,.52,'#ffd361',76,'#7b221d')
-  cards.push(g)
-  add(g.position,'收集金牌 ♦ '+n,()=>collect(i),()=>g.visible&&reserved!==i,1.75)
- })
  function collect(i){
    if(state().cards&1<<i)return
    const f=state();f.cards=(f.cards||0)|1<<i
-   beep(460+i*35,.08);api.show('校园卡')
+   beep(460+i*35,.08);api.show('金色扑克牌')
    if(f.cards===8191){earn(520);notify('金色同花顺 · ¥520　永久解锁回收加价 20%')}
-   else notify('金色扑克牌　'+bits(f.cards)+' / 13')
+   else notify('金色扑克牌 ♦ '+faces[i]+'　'+bits(f.cards)+' / 13')
  }
  // River surface follows the existing southern bank.
  const bank=[[-247.99,137.37],[-161.19,184.34],[-60.7,244.15],[94.76,320.1],[150.85,344.84],[216.04,355.55]]
@@ -137,7 +130,7 @@ export function fieldWorld(api){
   if(api.danger()&&fishing.active)stop()
   const wasFishing=fishing.active;fishing.step(dt);if(wasFishing&&!fishing.active)player.y=0
   const f=state(),t=time()
-  cards.forEach((g,i)=>{if(i===reserved)return;g.rotation.x=0;g.visible=!(f.cards&1<<i)&&player.distanceTo(g.position)<54;g.rotation.y=t*1.4+i;g.position.y=.08*Math.sin(t*2+i)})
+
   drums.forEach((g,i)=>{g.visible=!(f.drums&1<<i);g.position.y=.34+.07*Math.sin(t*2+i);g.rotation.z=.14*Math.sin(t+i)})
   waves.forEach((g,i)=>g.scale.x=.86+.68*Math.sin(t*2+i))
   for(const [g,visible] of posters)g.visible=visible()
@@ -153,8 +146,8 @@ export function fieldWorld(api){
    c.lookAt(player.clone().addScaledVector(dir,1.6).setY(player.y+.48-pitch));c.updateMatrixWorld()
   }
   if(fishing.active){hero.root.visible=true;fishing.draw(hero)}
-  const text=fishing.active?fishing.label()+'　·　F 离开':left>0?'校园猫　'+Math.ceil(left)+' 秒':station.label()
+  const text=fishing.active?fishing.label()+'　·　F 离开':left>0?'校园猫　'+Math.ceil(left)+' 秒　左键 喵叫 · 右键 挥爪 · 靠近抓鼠':station.label()
   if(status.innerHTML!==text)status.innerHTML=text
  }
- return {collect,card:i=>cards[i],reserve(i){if(reserved>=0){const a=reserved*2.4,r=1.4+Math.sqrt(reserved)*1.8;cards[reserved].position.set(80+Math.cos(a)*r,0,-39+Math.sin(a)*r)}reserved=i},station,step,draw,offer,stop,hit,fishing,get cat(){return catUntil>time()},get special(){return catUntil>time()||fishing.active}}
+ return {collect,station,step,draw,offer,stop,hit,fishing,get cat(){return catUntil>time()},get special(){return catUntil>time()||fishing.active}}
 }

@@ -37,6 +37,8 @@ export function validate(a){
  for(const key of ['bag','locker'])if(l[key])l[key]=l[key].filter(n=>!retired.has(n))
  if(Array.isArray(l.pockets))l.pockets=l.pockets.map(v=>Array.isArray(v)&&retired.has(v[0])?null:v)
  delete l.tossItem
+ if(l.issued!=null&&!index(l.issued,5))reject()
+ for(const name of ['手枪','冲锋枪','步枪','火箭炮'])if([...l.bag,...(l.locker||[])].filter(v=>v===name).length>1)reject()
  if(l.vignettes!=null&&(!object(l.vignettes)||!Object.values(l.vignettes).every(v=>v===true)))reject()
  if(l.earCase!=null&&(!object(l.earCase)||!index(l.earCase.person,5000)||!index(l.earCase.car,a.cars.length)))reject()
  if(l.lapChat!=null&&!num(l.lapChat))reject()

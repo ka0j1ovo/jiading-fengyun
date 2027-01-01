@@ -1,6 +1,6 @@
 import {T,V,$} from './campus.js'
 export function guidance(state){
- const {doors,depot,ramps,route,own,fleet,catList,resident,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify}=state
+ const {doors,depot,ramps,own,fleet,catList,resident,cops,life,dist,pt,radar,g,near,closeTo,talker,roomNear,unlock,notify}=state
  const categories=['全部','设施',null,'活动']
  const colors=['#fff','#63ead5','#76caff','#ffc14a','#f8a6d7','#b9e46d']
  const shots=[['田径场东侧',118,28],['北门花园',-139,-267],['联合图书馆',-120,-101],['大礼堂',63,195],['绿茵场',36,-94]]
@@ -8,10 +8,11 @@ export function guidance(state){
  let filter=0,pins=[],visible=[],picked=''
  function places(){
   const a=[],add=(p,type,icon,label,help,col=colors[type])=>a.push({p,type,icon,label,help,col})
+  for(const {p,label} of state.sites)add(p,3,"游",label,"靠近街机按 E")
+  add(state.gate,3,"门","跑道特技挑战","驾车向北穿门")
   doors.forEach((d,i)=>add(d.p,1,['宿','餐','课','书','店'][i],d.name,'走入黄色门框，靠近设施互动'))
   for(const o of state.flock.sites)add(o.p,3,life.birdPhotos.includes(o.id)?'✓':'鸟',o.name+' · 观鸟','白天按 O 轻步靠近，镜头对准后按 K')
   add(depot,1,'收','东门回收站','E 出售废品')
-  add(route[0],3,'旗','环场计时赛','上车后按 G 开赛')
   ramps.forEach((p,i)=>add(p,3,'跃',['东侧跳台','西侧跳台','东南施工斜板','西北施工斜板'][i],'驾车加速冲过跳台'))
   shots.forEach(([name,x,z],i)=>add(pt(x,z),3,life.photos.includes(i)?'✓':'拍',name+' · 摄影','步行到附近按 K 拍照',life.photos.includes(i)?'#9eb5b6':colors[3]))
   for(let o of cops)if(state.get().heat&&o.v.root.visible)add((o.out?o.p:o.v).root.position,4,'警','巡逻队','注意追捕距离','#ff784b')
@@ -62,7 +63,7 @@ export function guidance(state){
  function paint(){state.redraw()}
  let wasMap=false
  function draw(highlights=[]){
-  const {atlas,p,target,race}=state.get()
+  const {atlas,p,target}=state.get()
   if(atlas&&!wasMap){picked=null;filter=0;list();info(null)}
   wasMap=atlas
   let scale=atlas?1:3.6,r=atlas?14:8.4
@@ -115,7 +116,7 @@ export function guidance(state){
  }
  let lastMode=null,expires=0
  function tips(){
-  const {p,atlas,room,riding,race,combo,hp,weapon,heat,firstView,time}=state.get()
+  const {p,atlas,room,riding,combo,hp,weapon,heat,firstView,time,held}=state.get()
   if(atlas){$('hints').textContent='';return}
   let main=[],extra=[]
   const add=(k,v,secondary=false)=>(secondary?extra:main).push('<kbd>'+k+'</kbd> '+v)
@@ -131,9 +132,9 @@ export function guidance(state){
    add('F',fast?'跳车 · 可能受伤':'下车')
    if(riding.air){add('Shift','下降')}
    else if(riding.bike)add('X','翘头')
-   add('G',race>=0?'取消计时':'环场计时',true)
    if(!riding.bike&&!riding.bus&&riding.speed>4)add('O','定速巡航',true)
    
+   add('左键','腰射',true)
    add('R','停稳脱困',true);add('C',firstView?'第三人称':'第一人称',true)
   }else{
    
@@ -148,9 +149,9 @@ export function guidance(state){
    }else if(state.get().quiet)add('O','恢复步行')
    if(shots.some(([,x,z])=>dist(p,pt(x,z))<7))add('K','拍照打卡')
    if(weapon){add('右键','聚焦',true)}
-   if(heat||weapon)add('左键','攻击',true)
+   if(!held&&(heat||weapon))add('左键','攻击',true)
    if(unlock())add('1–5','快捷栏 · 再按收起',true);if(weapon)add('R','换弹',true)
-   if(!extra.length){add('Shift','切换跑步',true);add('C','视角',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
+   if(!extra.length){add('Shift','按住跑步',true);add('C','视角',true);add('右键','聚焦',true);if(!firstView)add('滚轮','镜头距离',true)}
   }
   if(riding)extra.unshift(...main.splice(1))
   if(main.length>3){const page=Math.floor(time/4)%Math.ceil(main.length/3);main=main.slice(page*3,page*3+3)}
@@ -159,11 +160,13 @@ export function guidance(state){
   if(room<0&&extra.length<=1)extra.push('<kbd>M</kbd> 地图')
   const from=Math.floor(time/4)%Math.ceil(extra.length/3)*3
   const all=extra.slice(from,from+3)
+  if(riding)all.unshift('<kbd>右键</kbd> '+(riding.beacons?'警笛':'喇叭'))
+  if(held)all.unshift('<kbd>左键</kbd> '+(['矿泉水','苏打水','牛奶','咖啡','酸奶','豆浆','珍珠奶茶'].includes(held)?'喝':'吃')+held)
   all.push('<kbd>P</kbd> 手机')
-  const mode=[room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().winded,!!talker()].join('/')
+  const mode=[held,room,riding?.name,!!heat,weapon,firstView,!!state.get().seat,state.get().focused,!!state.get().winded,!!talker()].join('/')
   if(lastMode!==mode){lastMode=mode;expires=performance.now()+9200}
   const pref=$('hintMode').value
-  const show=pref==='always'||(pref==='auto'&&(main.length>0||performance.now()<expires||room>=0||heat||state.get().focused))
+  const show=pref==='always'||(pref==='auto'&&(held||main.length>0||performance.now()<expires||room>=0||heat||state.get().focused))
   const secondary=show?all.join('　'):pref==='auto'?'<kbd>P</kbd> 手机':''
   if($('hints').innerHTML!==secondary)$('hints').innerHTML=secondary
  }

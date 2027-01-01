@@ -99,10 +99,10 @@ export function lostCard({voices,walkers,player,dist,blocked,occluded,pickup,fin
  block(card,0,.046,.009,.23,.045,.012,0x15918a)
  block(card,-.065,-.025,.009,.063,.067,.012,0x305277)
  card.visible=false
- let next=12,q
+ let next=35,q,lastSpot
  function clear(time=0,delay=16){
   if(q){q.o.pause=0;q.o.asking=false}
-  card.visible=false;q=null;next=time+delay
+  card.visible=false;q=null;next=time+Math.max(35,delay);if(!time)lastSpot=null
  }
  function tick(time,free){
   if(q){
@@ -114,13 +114,16 @@ export function lostCard({voices,walkers,player,dist,blocked,occluded,pickup,fin
    card.rotation.y=time*2;card.position.y=.18+.04*Math.sin(time*3)
    return
   }
-  if(!free||time<next)return
+  if(lastSpot&&dist(lastSpot,player)>23)lastSpot=null
+  if(!free||time<next||lastSpot)return
   next=time+3
   const o=walkers.find(n=>{
    const p=n.p.root.position,d=dist(p,player)
    return d>2&&d<6&&!n.errand&&!n.pause&&!n.dead&&!n.down&&!n.stun&&!n.angry&&!n.offDuty&&n.p.root.visible&&n.emotion!=='害怕'&&!occluded(p,player)
   })
   if(!o)return
+  lastSpot=player.clone();next=time+55
+  if(Math.random()>=.14)return
   for(let i=0;i<12;i++){
    const a=i*2.4+o.id,p=o.p.root.position
    const x=p.x+Math.sin(a)*4,z=p.z+Math.cos(a)*4

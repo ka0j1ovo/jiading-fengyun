@@ -114,6 +114,7 @@ export function rides(api){
  const bike=cycle(0,0,0,true),bus=coach(),real=foam(true),fake=foam(false),{helmet,radio,gate,arm,wall,coat}=roadProps()
  const watch=group(s);box(watch,0,0,0,.154,.267,.026,dark);label(watch,'02:20',.147,.076,0,0,.014)
  const all=[man,boy,driver,worker,guard,thief,bike,bus,real,fake].map(o=>o.root).concat(helmet,radio,gate,wall,coat,watch)
+ const passed=new Set()
  const library=P(-141,0,-96),north=P(-139,0,-286),east=P(211,0,97),exit=P(129,0,-163),keys=P(124,0,-163)
  let q,clock=0,eye,look,touch,caption='',last='',cool=0,t=0,goal=null,syll=0
  const clear=()=>{for(const o of all)o.visible=false;eye=look=touch=goal=null;caption=''}
@@ -224,7 +225,7 @@ export function rides(api){
    if(dist(r.position,east)<8&&speed<1.5){v.speed=v.slide=0;go('wave')}
    return
   }
-  if(phase==='late'){driveBus(t*t);say('师兄：开走了……我给队里打电话。');if(t>4)end();return}
+  if(phase==='late'){driveBus(t*t);say('师兄：开走了……我给队里打电话。');if(t>4){passed.delete(5);end()}return}
   if(phase==='wave'){
    const f=S(t,0,.85)
    driveBus(0,0,S(t,2,3))
@@ -332,7 +333,7 @@ export function rides(api){
    v.hinges[0].rotation.y=-1.24*(S(t,0,.49)-S(t,2.72,3.12))
    const w=A(-1.43-.98*f+1.96*h,-.35*h,.47-.77*h)
    npc(worker,w,r.position,.44);place(helmet,A(-1.17,1.21*(1-S(t,0,.6)),1.1))
-   hero.root.visible=true;player.copy(A(-.44-1.48*f,-.36*(1-f)+.23*g,-.29))
+   hero.root.visible=true;player.copy(A(-.44-1.48*f,-.51*(1-f)+.23*g,-.29))
    hero.root.rotation.set(0,r.rotation.y,1.48*g,'YXZ');hero.pose(clock,.08,false,f<.4)
    hold(worker,t<.46?at(v.hinges[0],-.05,.1,.91):t<1.48?at(hero.root,0,1.23,0):A(-1,.87,.21))
    cam(A(-4.74,2.16,-2.5),A(-1.38,.88,-.2))
@@ -422,8 +423,13 @@ export function rides(api){
   clear();clock+=dt
   const v=api.vehicle()
   if(!q){
+   for(const [id,p] of [[5,library],[6,north]])if(dist(v?.root.position||player,p)>65)passed.delete(id)
    if(clock<cool||!v?.hinges||v.bus||v.bike||v.air||!api.free())return
-   for(const [id,p] of [[5,library],[6,north]])if(!life.vignettes?.[id]&&dist(v.root.position,p)<38){begin(id,v);break}
+   for(const [id,p] of [[5,library],[6,north]])if(!life.vignettes?.[id]&&!passed.has(id)&&dist(v.root.position,p)<38){
+    passed.add(id)
+    if((api.roll||Math.random)()<.38)begin(id,v)
+    break
+   }
    if(!q)return
   }
   if(!api.ok()||q.v.wreck||q.v.burning||(!q.out&&v!==q.v)||q.phase==='chase'&&v!==api.bicycle)return end()
@@ -431,8 +437,7 @@ export function rides(api){
   q.t+=dt;t=q.t
   if(q.id===5)lab();else theft(dt)
   if(q&&!q.out&&v){
-   hero.root.visible=true
-   player.copy(at(v.root,-.415,-.405,-.29))
+   player.copy(at(v.body,-.415,-.51,-.29))
    hero.root.rotation.set(0,v.root.rotation.y,0)
    hero.pose(clock,0,false,true)
   }
@@ -440,7 +445,7 @@ export function rides(api){
  function draw(){
   if(!q)return
   if(eye){c.position.copy(eye);c.lookAt(look);c.updateMatrixWorld()}
-  if(!q.out&&api.vehicle())hero.root.visible=true
+  if(!q.out&&api.vehicle())hero.root.visible=!!eye
   if(q.out&&['pull','rise','point','loan'].includes(q.phase))hero.root.visible=true
  }
  function display(){

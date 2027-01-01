@@ -1,4 +1,5 @@
-export const old=['环场计时','校园摄影','鸟类摄影','喂养校园猫','废品回收','旧书交易','漂移奖金','摄影投稿','飞跃跳台','翘头特技','约会','五星脱逃']
+import {goals} from './arcade-goals.js'
+export const old=['跑道单圈挑战','校园摄影','鸟类摄影','喂养校园猫','废品回收','旧书交易','漂移奖金','摄影投稿','飞跃跳台','翘头特技','约会','五星脱逃']
 export function catalog(l,main){
  const a=[],add=(name,hint,value=0,max=1,group='探索')=>a.push({name,hint,value:Math.min(max,Math.floor(value||0)),max,group})
  main.forEach(t=>add(t.name,t.hint,t.value,t.max,'主线'))
@@ -17,6 +18,7 @@ export function catalog(l,main){
  // Keep legacy achievement IDs after retiring the side quests.
  const records=a.map((v,i)=>({...v,id:i<5?i:i<8?i+21:i<20?i+22:i<22?i+24:i+27}))
  return records.concat([
+ ...Object.entries(goals).map(([key,[,,hint,name]],i)=>({id:90+i,name,hint,group:'自由活动',max:1,value:l.arcade?.wins?.[key]?1:0})),
  ...[['无人签收','negative'],['换个高度','cat'],['金色同花顺','cards',8191],['河道清理员','drums',63],['第一竿','caught'],['旧船的名字','wreck'],['意外之财','rareFind'],['金鳞出水','goldFish'],['河底的秘密','sunkenChest']].map(([name,key,goal],i)=>({
  id:71+i,name,hint:['拼好三段信，取回底片','尝过神秘野果','收齐十三张金色扑克牌','清除六只河中废料桶','第一次成功收线','钓起沉船铭牌','在垃圾桶找到珍贵物品','亲手钓起一条金龙鱼','从河底钓起一只宝箱'][i],group:'奇遇',max:1,value:(goal?l.field?.[key]===goal:(key==='rareFind'?l.rareFind:l.field?.[key]))?1:0
  })),

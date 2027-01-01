@@ -35,6 +35,7 @@ export function movableWorld(grid,fx,bake,solid,noise){
  function settle(a){
   active.delete(a);a.moving=a.beamed=false;place(a)
   if(a.kind==='bench')dirty=true
+  if(a.kind==='post'&&(a.x!==a.x0||a.z!==a.z0))a.cleanup=20
  }
  function hit(p,car,dir,dt){
   const vx=dir.x*car.speed-dir.z*(car.slide||0),vz=dir.z*car.speed+dir.x*(car.slide||0)
@@ -42,6 +43,7 @@ export function movableWorld(grid,fx,bake,solid,noise){
   if(speed<.08)return
   const dx=vx/speed,dz=vz/speed
   for(const a of props){
+   if(a.removed)continue
    if(Math.abs(a.x-p.x)>4||Math.abs(a.z-p.z)>4||a.moving&&a.age<a.flight)continue
    let contact=false
    for(const [x,z] of a.points){
@@ -84,6 +86,7 @@ export function movableWorld(grid,fx,bake,solid,noise){
  }
  function pulse(p,radius=19,force=13){
   for(const a of props){
+   if(a.removed)continue
    const dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz)||.1
    if(d>radius)continue
    a.dx=dx/d;a.dz=dz/d;a.axis=new T.Vector3(a.dz,0,-a.dx)
@@ -91,16 +94,20 @@ export function movableWorld(grid,fx,bake,solid,noise){
   }
  }
  function beam(p){
-  const a=props.find(b=>!b.moving&&Math.hypot(b.x-p.x,b.z-p.z)<4.5)
+  const a=props.find(b=>!b.removed&&!b.moving&&Math.hypot(b.x-p.x,b.z-p.z)<4.5)
   if(!a)return
   a.moving=true;a.age=0;a.flight=10.9;a.axis=new T.Vector3(0,1,0)
   a.speed=a.dx=a.dz=0;a.beamed=true;active.add(a)
  }
  return {hit,pulse,beam,step(dt){
   for(const a of active)advance(a,dt)
+  for(const a of props)if(a.cleanup&&!a.moving&&(a.cleanup-=dt)<=0){
+   a.cleanup=0;a.removed=true;place(a,1000)
+  }
   if(dirty&&!active.size){bake();dirty=false}
  },save:()=>props.flatMap((a,i)=>a.x!==a.x0||a.z!==a.z0?[[i,a.x,a.z]]:[]),
  restore(rows=[]){
+  for(const a of props){a.cleanup=0;a.removed=false}
   for(const a of props)if(a.moving||a.x!==a.x0||a.z!==a.z0){a.x=a.x0;a.z=a.z0;settle(a)}
   for(const [i,x,z] of rows){
    const a=props[i]

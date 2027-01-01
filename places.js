@@ -130,6 +130,13 @@ export function interior(){
    }
    table(0,-6.76,4,1,.98,wood)
    spot('desk',doors[id].action,0,-6.76,4,1)
+   if(id===4){
+    put(1.19,1.49,-6.76,1.07,1,.61,0x17344d)
+    put(1.19,2.11,-6.76,1.16,.26,.66,0xffb732)
+    placard(furniture,'每日刮刮乐',1.19,2.11,-6.42,1.1,.23)
+    placard(furniture,'★  ¥  ★',1.19,1.67,-6.44,.94,.45)
+    put(1.19,1.25,-6.43,.75,.08,.18,0xffbf36)
+   }
    put(0,1.28,-6.76,.82,.46,.14,steel)
    placard(furniture,id===4?'饭团  ¥5':'借阅处',0,1.28,-6.68,.79,.25)
 

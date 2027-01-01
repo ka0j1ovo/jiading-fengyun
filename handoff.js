@@ -55,6 +55,9 @@ export function propModel(name){
   box(0,0,0,.21,.267,.045,white)
   for(const d of [-1,1])box(0,0,d*.026,.222,.28,.009,0xa44840)
   box(-.103,0,0,.02,.28,.062,0x682f25);box(0,.065,.032,.14,.036,.005,white)
+ }else if(name==='金色扑克牌'){
+  box(0,0,0,.15,.216,.012,0xffce45)
+  for(const d of [-1,1])box(0,0,d*.008,.064,.064,.005,0x971926).rotation.z=Math.PI/4
  }else if(['校园卡','照片','现金'].includes(name)){
   box(0,0,0,.226,.145,.012,white)
   for(const d of [-1,1]){
@@ -84,15 +87,18 @@ export function gestures(now,room,impact){
   if(action.cat)action.cat.feeding=false
   action=null
  }
- function play(kind,name,{npc,cat,point}={}){
+ function play(kind,name,{npc,cat,point,slot}={}){
+  if(kind==='eat'&&action?.kind==='hold'&&action.name===name){
+   action.kind='eat';action.duration=1.48;action.start=now()-.31*action.duration;return
+  }
   clear()
   const duration=({search:2,feed:1.66,sell:1.28,eat:1.48,pick:1.03,give:1.35,receive:1.27})[kind]||1.06
-  action={kind,name,npc,cat,point:point?.clone(),start:now(),duration,room:room(),obj:propModel(name)}
+  action={kind,name,slot,npc,cat,point:point?.clone(),start:now(),duration,room:room(),obj:propModel(name)}
   if(cat)cat.feeding=true
  }
  function sample(cancel){
   if(!action)return null
-  const a=action,u=(now()-a.start)/a.duration
+  const a=action,u=a.kind==='hold'?Math.min(.31,(now()-a.start)/1.06):(now()-a.start)/a.duration
   if(cancel||u<0||u>=1||a.room!==room()||a.cat?.dead||a.cat?.scared>0||a.npc?.dead){clear();return null}
   a.u=u
   const incoming=['receive','pick'].includes(a.kind)
@@ -167,5 +173,5 @@ export function gestures(now,room,impact){
   obj.scale.setScalar(size*(fist?.76:1))
  }
  function finish(){for(const f of restore)f();restore.length=0}
- return {play,clear,sample,draw,finish}
+ return {play,clear,sample,draw,finish,get held(){return action?.kind==='hold'?action:null},get eating(){return action?.kind==='eat'}}
 }

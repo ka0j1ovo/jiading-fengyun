@@ -21,7 +21,7 @@ export function taskPanel(life,doors,button){
  const {tasks,index,next,level}=progressOf(life)
  const list=tasks.map((t,i)=>'<div class="objective '+(i===index?'now':t.done?'done':'')+'"><b>'+(t.done?'✓':'0'+(i+1))+'</b><div>'+t.name+'<span>'+t.value+' / '+t.max+'</span><progress max="'+t.max+'" value="'+t.value+'"></progress>'+(t.reward?'<small>奖励　'+t.reward+(level>=[1,2,0,3,4][i]?'　已解锁':'')+'</small>':'')+'</div></div>').join('')
  const locations=doors.map(d=>(life.visited.includes(d.id)?'✓ ':'○ ')+d.name).join('　')
- return '<section class="journal"><strong>主线挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'Tab 绑定武器 · 1–5 快捷栏 · R 换弹 · 再按当前武器键收起')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+'</div></section>'
+ return '<section class="journal"><strong>主线挑战　'+(next?'阶段 '+(index+1)+' / 5':'全部完成')+'</strong>'+list+'<p>'+(next?.hint||'Tab 把武器拖到上排 · 1–5 快捷栏 · R 换弹 · 再按当前武器键收起')+'</p><details><summary>探索记录 · '+life.visited.length+'/5</summary>'+locations+'</details><div class="actions">'+(index===0||index===2?button('visit','导航下一处','hot'):'')+'</div></section>'
 }
 export const jobs=[
  ['向导','导','下一站去哪','你走过的地方我都记着。要我帮你找下一处入口吗？'],

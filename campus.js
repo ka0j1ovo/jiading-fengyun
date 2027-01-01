@@ -53,7 +53,12 @@ geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.computeVerte
 const walls=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.78,side:T.DoubleSide,vertexColors:true}))
 walls.castShadow=walls.receiveShadow=true;s.add(walls)
 // Omit the two tiers of the twelve east sideline stands.
-const decorations=detail.boxes.filter(([x,,z,,,d])=>!((x===121.95||x===122.78)&&z>=-113&&z<=-14&&d===6.1)).concat(detail.furniture,landmarkParts,facadeParts(data.buildings)),trim=batch(box,mat,decorations.length)
+// Omit the old stand blocks and row of square posts across the east driveway.
+const decorations=detail.boxes.filter(([x,,z,,,d])=>{
+ if(x===210.56&&z===117.8)return false
+ if(x===214&&z>=108&&z<=117&&d===.29)return false
+ return !((x===121.95||x===122.78)&&z>=-113&&z<=-14&&d===6.1)
+}).concat(detail.furniture,landmarkParts,facadeParts(data.buildings)),trim=batch(box,mat,decorations.length)
 decorations.forEach(([x,y,z,w,h,d,col,a],i)=>{dummy.rotation.set(0,-a,0);put(trim,i,x,y,z,w,h,d,col)})
 for(let {text,p:[x,z],y,w,h,angle,opt} of detail.labels){
  let ctx=canvas(512);ctx.canvas.height=128;ctx.fillStyle=opt.bg||'#583e2d';ctx.fillRect(0,0,512,128)

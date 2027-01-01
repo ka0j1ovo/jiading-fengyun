@@ -13,12 +13,16 @@ export function roadside(grid,fx){
   base.makeTranslation(o.x,0,o.z).multiply(matrix.makeRotationAxis(axis,1.55*t*t)).multiply(matrix.makeTranslation(-o.x,0,-o.z))
   for(const [mesh,i,original] of o.saved){mesh.setMatrixAt(i,matrix.multiplyMatrices(base,original));mesh.instanceMatrix.needsUpdate=true}
  }
+ function clear(o){
+  matrix.makeTranslation(o.x,-100,o.z)
+  for(const [mesh,i] of o.saved){mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true}
+ }
  function drop(o,dx,dz,silent){
   if(!o||o.saved)return
   o.dx=dx;o.dz=dz;o.saved=[];o.age=0
   for(const [mesh,start,n] of o.parts)for(let i=start;i<start+n;i++){mesh.getMatrixAt(i,matrix);o.saved.push([mesh,i,matrix.clone()])}
   if(o.tree)grid.remove(o.x,o.z)
-  if(silent)pose(o,1)
+  if(silent)clear(o)
   else{falling.push(o);fx.burst(new T.Vector3(o.x,.6,o.z),'impact')}
  }
  return {
@@ -32,7 +36,7 @@ export function roadside(grid,fx){
     drop(a,dir.x*sign,dir.z*sign);o.speed*=a.tree?.87:.97
    }
   },
-  step(dt){for(let i=falling.length-1;i>=0;i--){const o=falling[i];o.age+=dt;pose(o,Math.min(1,o.age/.57));if(o.age>=.57)falling.splice(i,1)}},
+  step(dt){for(let i=falling.length-1;i>=0;i--){const o=falling[i];if(o.age<.57)pose(o,Math.min(1,(o.age+dt)/.57));o.age+=dt;if(o.age>=20){clear(o);falling.splice(i,1)}}},
   save:()=>items.filter(o=>o.saved).map(o=>[o.id,o.dx,o.dz]),
   restore(rows=[]){
    falling.length=0;grid.restore()

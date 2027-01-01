@@ -31,7 +31,7 @@ export function phoneUI({page,note,life,doors,outing,car,own,live,cash,sky,clock
    (life.lastChase?box('逃亡战绩',live.summary()):box('逃亡战绩','暂无记录'))
   break
  case 'profile':
-  content=box('漫游记录','恶名 '+life.evil+'　运气 '+life.luck+'　漂移 '+Math.floor(life.drift)+'<br>观鸟 '+(life.birdPhotos?.length||0)+' / 3　环场最佳 '+(best?best.toFixed(2)+' s':'暂无'))+
+  content=box('漫游记录','恶名 '+life.evil+'　运气 '+life.luck+'　漂移 '+Math.floor(life.drift)+'<br>观鸟 '+(life.birdPhotos?.length||0)+' / 3　跑道单圈最佳 '+(best?best.toFixed(2)+' s':'暂无'))+
   btn('coat','切换外套　'+(owned.includes((style+1)%4)?'已拥有':'¥30'),'wide')+box('背包　'+layout(life).filter(Boolean).length+' / 10',catalogBag(life))+
   '<p>收起手机后按 Tab 整理背包。</p>';break
  case 'day':
